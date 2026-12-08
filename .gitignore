@@ -1,0 +1,46 @@
+Add-Content -LiteralPath .gitignore -Value @'
+
+# Private data and deployment artifacts
+/backup/
+/backup-private/
+/private/
+/runtime/
+/source-reference/
+
+/phase08-compose-local.yaml
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+*.private.env
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json
+
+# Archives and database backups
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.dump
+*.sql
+*.snapshot
+
+# Generated files and caches
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+*.log
+.pytest_cache/
+.vscode/
+'@
+Add-Content -LiteralPath .gitignore -Value '/build-context/frontend/frontend/tests/e2e/'
+/.git-previous/

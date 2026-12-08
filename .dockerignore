@@ -1,0 +1,12 @@
+# Never send release-private material or backup archives to Docker build contexts.
+.git
+backup/
+backup-private/
+private/
+config/*.env
+config/*.private.env
+*.tar
+*.tgz
+*.zip
+*.dump
+*.sql
