@@ -110,3 +110,321 @@ body[data-page="home"] #shop .product-info strong {
     padding: 12px 8px 16px;
   }
 }
+/* LUMIÈRE - Luxury homepage buttons */
+
+body[data-page="home"] .hero-content .button,
+body[data-page="home"] #open-chat-section,
+body[data-page="home"] #show-more {
+    border-radius: 50px;
+    min-height: 46px;
+    padding: 13px 26px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: none;
+    transition:
+        background 0.3s ease,
+        color 0.3s ease,
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+/* Khám phá và trò chuyện với AI */
+
+body[data-page="home"] .hero-content .button,
+body[data-page="home"] #open-chat-section {
+    background: #a58e60;
+    color: #ffffff;
+    border: 1px solid #a58e60;
+}
+
+body[data-page="home"] .hero-content .button:hover,
+body[data-page="home"] #open-chat-section:hover {
+    background: #8d764c;
+    border-color: #8d764c;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(141, 118, 76, 0.2);
+}
+
+/* Xem thêm sản phẩm */
+
+body[data-page="home"] #show-more {
+    background: transparent;
+    color: #786442;
+    border: 1px solid #a58e60;
+}
+
+body[data-page="home"] #show-more:hover {
+    background: #a58e60;
+    color: #ffffff;
+    transform: translateY(-3px);
+}
+
+/* Hiệu ứng biểu tượng mũi tên */
+
+body[data-page="home"] .hero-content .button span,
+body[data-page="home"] #open-chat-section span,
+body[data-page="home"] #show-more span {
+    display: inline-block;
+    margin-left: 14px;
+    transition: transform 0.3s ease;
+}
+
+body[data-page="home"] .hero-content .button:hover span,
+body[data-page="home"] #open-chat-section:hover span {
+    transform: translate(3px, -3px);
+}
+
+body[data-page="home"] #show-more:hover span {
+    transform: translateY(3px);
+}
+/* ========================================
+   LUMIÈRE - HERO IMAGE CAROUSEL
+   ======================================== */
+
+body[data-page="home"] #home {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Khung chứa ảnh */
+
+#home .hero-slider {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+}
+
+/* Hiệu ứng chuyển ảnh */
+
+#home .hero-slide {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transform: scale(1.04);
+    transition:
+        opacity 1.2s ease-in-out,
+        transform 6s ease-out;
+}
+
+#home .hero-slide.active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* Đường dẫn 3 ảnh */
+
+#home .hero-slide:nth-child(1) {
+    background-image: url("../images/hero/hero-1.png");
+}
+
+#home .hero-slide:nth-child(2) {
+    background-image: url("../images/hero/hero-2.png");
+}
+
+#home .hero-slide:nth-child(3) {
+    background-image: url("../images/hero/hero-3.png");
+}
+
+/* Lớp phủ giúp chữ dễ đọc */
+
+body[data-page="home"] #home .hero-shade {
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        rgba(249, 246, 240, 0.48) 0%,
+        rgba(249, 246, 240, 0.15) 38%,
+        transparent 65%
+    );
+}
+
+#home .hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+/* Nút chuyển ảnh trái và phải */
+
+#home .hero-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+    padding: 0;
+
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+
+    background: rgba(255, 253, 248, 0.75);
+    color: #786442;
+
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1;
+
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+
+    transition:
+        background 0.3s ease,
+        color 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+#home .hero-prev {
+    left: 16px;
+}
+
+#home .hero-next {
+    right: 16px;
+}
+
+#home .hero-arrow:hover {
+    background: #a58e60;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(80, 60, 35, 0.15);
+}
+
+/* Chừa khoảng trống cho nút bên trái */
+
+body[data-page="home"] #home .hero-content {
+    padding-left: 48px;
+    padding-right: 48px;
+}
+
+/* Giao diện điện thoại */
+
+@media (max-width: 760px) {
+    #home .hero-slide {
+        background-position: 65% center;
+    }
+
+    #home .hero-arrow {
+        width: 30px;
+        height: 30px;
+        font-size: 21px;
+    }
+
+    #home .hero-prev {
+        left: 7px;
+    }
+
+    #home .hero-next {
+        right: 7px;
+    }
+
+    body[data-page="home"] #home .hero-content {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    body[data-page="home"] #home .hero-shade {
+        background: linear-gradient(
+            90deg,
+            rgba(249, 246, 240, 0.85),
+            rgba(249, 246, 240, 0.55) 60%,
+            rgba(249, 246, 240, 0.1)
+        );
+    }
+}
+
+/* Hỗ trợ người dùng hạn chế chuyển động */
+
+@media (prefers-reduced-motion: reduce) {
+    #home .hero-slide,
+    #home .hero-arrow {
+        transition: none;
+        transform: none;
+    }
+
+    #home .hero-arrow {
+        transform: translateY(-50%);
+    }
+}
+/* ========================================
+   LUMIÈRE - LUXURY COLLECTION CARDS
+   ======================================== */
+
+/* Khung danh mục */
+
+body[data-page="home"] #collections .collection-card {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #e9dfd0;
+    transition: box-shadow 0.4s ease;
+}
+
+/* Hình ảnh */
+
+body[data-page="home"] #collections .collection-card img,
+body[data-page="home"] #collections .collection-card:nth-child(2) img {
+    object-position: center;
+    object-fit: cover;
+    transition: transform 0.8s ease;
+}
+
+/* Lớp phủ nâu champagne phía dưới */
+
+body[data-page="home"] #collections .collection-card::after {
+    inset: 35% 0 0;
+
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(55, 40, 25, 0.18) 45%,
+        rgba(55, 40, 25, 0.70) 100%
+    );
+
+    pointer-events: none;
+}
+
+/* Hiệu ứng zoom khi rê chuột */
+
+body[data-page="home"] #collections .collection-card:hover img {
+    transform: scale(1.06);
+}
+
+/* Bóng đổ nhẹ khi hover */
+
+body[data-page="home"] #collections .collection-card:hover {
+    box-shadow: 0 10px 25px rgba(100, 80, 45, 0.15);
+}
+
+/* Hiệu ứng chữ Khám phá */
+
+body[data-page="home"] #collections .collection-card b {
+    font-weight: 500;
+    transition: transform 0.3s ease;
+}
+
+body[data-page="home"] #collections .collection-card:hover b {
+    transform: translateX(5px);
+}
+
+/* Hỗ trợ hạn chế chuyển động */
+
+@media (prefers-reduced-motion: reduce) {
+
+    body[data-page="home"] #collections .collection-card,
+    body[data-page="home"] #collections .collection-card img,
+    body[data-page="home"] #collections .collection-card b {
+        transition: none;
+    }
+
+    body[data-page="home"] #collections .collection-card:hover img,
+    body[data-page="home"] #collections .collection-card:hover b {
+        transform: none;
+    }
+}

@@ -3978,3 +3978,65 @@ body[data-page="products"] .catalog-picture > .quick-add:disabled {
   body[data-page="home"] .product-picture > .quick-add,
   body[data-page="products"] .catalog-picture > .quick-add { transition: none; }
 }
+/* LUMIÈRE - Customer AI floating button */
+body #lumiere-ai-widget .lai-launch {
+    background: #fffdf8;
+    color: #786442;
+    border: 1px solid #cdbb98;
+    border-radius: 50px;
+    min-height: 44px;
+    padding: 6px 14px 6px 6px;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 18px rgba(107, 83, 32, 0.12);
+}
+
+body #lumiere-ai-widget .lai-launch span {
+    width: 32px;
+    height: 32px;
+    font-size: 21px;
+    margin: 0;
+    color: #ffffff;
+    background: linear-gradient(135deg, #bca576, #8e764d);
+}
+
+body #lumiere-ai-widget .lai-launch:hover {
+    background: #f3ebdf;
+    color: #786442;
+    transform: translateY(-3px);
+}
+/* LUMIÈRE - Customer account dropdown */
+
+body[data-area="shop"] .shell-account-panel {
+    border-radius: 14px;
+    background: #fffdf9;
+    border: 1px solid #e5dbcc;
+    box-shadow: 0 8px 28px rgba(80, 60, 35, 0.12);
+    padding: 10px;
+    overflow: hidden;
+    animation: accountDropdown 0.2s ease-out;
+}
+
+body[data-area="shop"] .shell-account-panel a,
+body[data-area="shop"] .shell-account-panel button {
+    border-radius: 8px;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+body[data-area="shop"] .shell-account-panel a:hover,
+body[data-area="shop"] .shell-account-panel button:hover {
+    background: #f3ede3;
+    color: #937b4c;
+}
+
+@keyframes accountDropdown {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

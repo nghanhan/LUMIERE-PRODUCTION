@@ -1,23 +1,105 @@
 """Read-only Business tool. No LLM, SQL generation, mutations or AI credentials."""
 import re
+import unicodedata
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
+from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from app.models import AtelierDesign as Design, Order
 from app.services.atelier_review import LABELS
-from shared.conversation import STORE, normalized
+from shared.conversation import STORE, normalized, normalize_utterance
 
 
-def retrieve(db, owner_id, *, design_id=None, order_id=None, order_code=None):
+VIETNAM = ZoneInfo('Asia/Ho_Chi_Minh')
+DATE_PATTERN = r'(?:\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{1,2}-\d{1,2})'
+TIME_HINT = re.compile(
+    r'\b(?:hom|tuan|thang)\b|\b(?:hom nay|hom qua|tuan nay|tuan truoc|thang nay|thang truoc|'
+    r'ngay|tu\s+ngay|den\s+ngay|' + DATE_PATTERN + r')\b')
+
+
+def _parse_date(value):
+    if '/' in value:
+        day, month, year = (int(part) for part in value.split('/'))
+    else:
+        year, month, day = (int(part) for part in value.split('-'))
+    return date(year, month, day)
+
+
+def _time_filter(query, *, now=None):
+    """Return UTC bounds for an explicit customer order time filter."""
+
+    text = str(query).lower().replace('đ', 'd')
+    text = unicodedata.normalize('NFD', text)
+    text = ''.join(
+        c for c in text
+        if not unicodedata.combining(c)
+    )
+    text = re.sub(r'\s+', ' ', text).strip()
+
+    if not TIME_HINT.search(text):
+        return None
+
+    today = (now or datetime.now(VIETNAM)).astimezone(VIETNAM).date()
+    try:
+        range_match = re.search(
+            r'\b(?:tu\s+ngay\s+)?(' + DATE_PATTERN + r')\s+den\s+(?:ngay\s+)?('
+            + DATE_PATTERN + r')\b', text)
+        if range_match:
+            start_date = _parse_date(range_match[1])
+            end_date = _parse_date(range_match[2])
+        else:
+            date_match = re.search(r'\b(?:ngay\s+)?(' + DATE_PATTERN + r')\b', text)
+            if date_match:
+                start_date = end_date = _parse_date(date_match[1])
+            elif re.search(r'\bhom\s+nay\b', text):
+                start_date = end_date = today
+            elif re.search(r'\bhom\s+qua\b', text):
+                start_date = end_date = today - timedelta(days=1)
+            elif re.search(r'\btuan\s+nay\b', text):
+                start_date = today - timedelta(days=today.weekday())
+                end_date = start_date + timedelta(days=6)
+            elif re.search(r'\btuan\s+truoc\b', text):
+                end_date = today - timedelta(days=today.weekday() + 1)
+                start_date = end_date - timedelta(days=6)
+            elif re.search(r'\bthang\s+nay\b', text):
+                start_date = today.replace(day=1)
+                end_date = (start_date.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            elif re.search(r'\bthang\s+truoc\b', text):
+                end_date = today.replace(day=1) - timedelta(days=1)
+                start_date = end_date.replace(day=1)
+            else:
+                raise ValueError
+        if start_date > end_date:
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        return 'invalid'
+
+    start_utc = datetime.combine(start_date, time.min, tzinfo=VIETNAM).astimezone(timezone.utc)
+    end_utc = datetime.combine(end_date + timedelta(days=1), time.min,
+                               tzinfo=VIETNAM).astimezone(timezone.utc)
+    return start_utc, end_utc, start_date, end_date
+
+
+def retrieve(db, owner_id, *, design_id=None, order_id=None, order_code=None,
+             start_at=None, end_at=None):
     designs = select(Design).where(Design.user_id==owner_id)
     orders = select(Order).where(Order.user_id==owner_id,Order.source=='custom')
+    if start_at is not None and end_at is not None:
+        orders = orders.where(Order.created_at>=start_at,Order.created_at<end_at)
     if design_id:
         designs = designs.where(Design.id==design_id)
         orders = orders.where(Order.custom_design_id==design_id)
     if order_id or order_code:
         match = Order.id==order_id if order_id else Order.code==order_code
         orders = orders.where(match)
-        designs = designs.where(Design.id.in_(select(Order.custom_design_id).where(
-            Order.user_id==owner_id,Order.source=='custom',match)))
+    if (start_at is not None and end_at is not None) or order_id or order_code:
+        design_orders = select(Order.custom_design_id).where(
+            Order.user_id==owner_id,Order.source=='custom')
+        if start_at is not None and end_at is not None:
+            design_orders = design_orders.where(Order.created_at>=start_at,Order.created_at<end_at)
+        if order_id or order_code:
+            design_orders = design_orders.where(match)
+        designs = designs.where(Design.id.in_(design_orders))
     rows = db.scalars(designs.order_by(Design.created_at.desc(),Design.id).limit(21)).all()
     purchases = db.scalars(orders.order_by(Order.id.desc()).limit(21)).all()
     def design_fields(d):
@@ -73,7 +155,13 @@ def answer(db, actor, query, conversation_id, session_scope):
         if not ids and order_id is None and order_code is None and followup:
             selected = row['atelier_selected']
             design_id = UUID(selected) if selected else None
-        data = retrieve(db,actor.id,design_id=design_id,order_id=order_id,order_code=order_code)
+        period = _time_filter(query)
+        if period == 'invalid':
+            return dict(handled=True,success=True,products=[],conversation_id=token,
+                answer='Thời gian chưa hợp lệ hoặc chưa xác định được. Vui lòng cung cấp lại ngày hoặc khoảng thời gian (ví dụ: 01/12/2026 đến 08/12/2026).')
+        bounds = period[:2] if period else (None, None)
+        data = retrieve(db,actor.id,design_id=design_id,order_id=order_id,order_code=order_code,
+                        start_at=bounds[0],end_at=bounds[1])
         row.pop('atelier_selected',None)
         if len(data['designs'])==1:
             row['atelier_selected']=data['designs'][0]['id']
@@ -90,7 +178,10 @@ def answer(db, actor, query, conversation_id, session_scope):
             lines.append(f"Đơn #{o['id']} ({o['code']}): {ORDER_LABELS[o['status']]}; "
                 f"{PAYMENT_LABELS[o['payment_status']]}; tổng {o['total_vnd']} VND.")
         if not data['designs'] and not data['orders']:
-            lines.append('Chưa có dữ liệu phù hợp trong tài khoản của bạn.')
+            if period:
+                lines.append('Không tìm thấy đơn hàng thiết kế trong khoảng thời gian yêu cầu.')
+            else:
+                lines.append('Chưa có dữ liệu phù hợp trong tài khoản của bạn.')
         elif not data['orders']:
             lines.append('Chưa có đơn mua thiết kế phù hợp.')
         if data['has_more']:

@@ -16,13 +16,42 @@ const OPTIONS = {
   material: {1: "Bạc 925", 2: "Vàng 10K", 3: "Vàng 14K", 4: "Vàng 18K", 5: "Vàng trắng 18K"},
   gemstone: {1: "Diamond", 2: "Ruby", 3: "Sapphire", 4: "Emerald", 5: "Moissanite", 6: "CZ"}
 };
-// Existing Phase 2.1 ring inspiration; other photos verified by product category/SKU.
+// LUMIÈRE - Atelier inspiration images
 const INSPIRATION = {
-  1: {src: "../assets/images/atelier-inspiration.jpg", name: "Nhẫn", catalog: false},
-  2: {src: "../assets/images/products/SP000011.webp", name: "Dây chuyền", catalog: true, position: "50% 65%"},
-  4: {src: "../assets/images/products/SP000006.webp", name: "Lắc tay", catalog: true, fit: "contain", scale: 1.65},
-  3: {src: "../assets/images/products/SP000003.webp", name: "Bông tai", catalog: true}
+  1: {
+    src: "../assets/images/atelier/atelier-ring.png",
+    name: "Nhẫn",
+    catalog: false,
+    position: "center",
+    fit: "cover",
+    scale: 1
+  },
+  2: {
+    src: "../assets/images/atelier/atelier-necklace.png",
+    name: "Dây chuyền",
+    catalog: false,
+    position: "center",
+    fit: "cover",
+    scale: 1
+  },
+  4: {
+    src: "../assets/images/atelier/atelier-bracelet.png",
+    name: "Lắc tay",
+    catalog: false,
+    position: "center",
+    fit: "cover",
+    scale: 1
+  },
+  3: {
+    src: "../assets/images/atelier/atelier-earrings.png",
+    name: "Bông tai",
+    catalog: false,
+    position: "center",
+    fit: "cover",
+    scale: 1
+  }
 };
+
 
 export async function mountAtelier(mount, context) {
   const form = mount.querySelector("#atelier-form");

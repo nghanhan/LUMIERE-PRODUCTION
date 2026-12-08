@@ -1254,3 +1254,284 @@ body[data-page="design-atelier"]
 #atelier-panel-exclusive .atelier-more-menu {
   display: none !important;
 }
+/* ========================================
+   LUMIÈRE - ATELIER VISUAL OPTIONS
+   ======================================== */
+
+body[data-page="design-atelier"] .atelier-visual-field {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-bottom: 8px;
+}
+
+/* Giữ select gốc để xử lý dữ liệu */
+
+body[data-page="design-atelier"] .atelier-visual-native {
+    display: none !important;
+}
+
+/* Ẩn vùng select rỗng, vẫn giữ ô mô tả cũ */
+
+body[data-page="design-atelier"]
+.atelier-visual-field .atelier-choice-slot:not(
+    :has(.atelier-other-entry:not([hidden]))
+) {
+    display: none;
+}
+
+/* Lưới thẻ ảnh */
+
+body[data-page="design-atelier"] .atelier-visual-grid {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.atelier-visual-grid[data-columns="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.atelier-visual-grid[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 75%;
+}
+
+/* Thẻ lựa chọn */
+
+body[data-page="design-atelier"] .atelier-visual-option {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 5px;
+
+    border: 1px solid #e3ddd3;
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: #39342e;
+
+    cursor: pointer;
+    overflow: hidden;
+
+    transition:
+        border-color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* Hình ảnh */
+
+.atelier-visual-option img {
+    display: block;
+
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 145px;
+
+    object-fit: cover;
+    object-position: center;
+
+    border-radius: 6px;
+}
+
+/* Tên mẫu */
+
+.atelier-visual-option span {
+    display: block;
+    width: 100%;
+
+    padding: 10px 4px 7px;
+
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+
+    text-align: center;
+}
+
+/* Hover */
+
+body[data-page="design-atelier"]
+.atelier-visual-option:hover {
+    border-color: #a58e60;
+
+    box-shadow:
+        0 4px 14px rgba(125, 100, 60, 0.10);
+}
+
+/* Trạng thái được chọn */
+
+body[data-page="design-atelier"]
+.atelier-visual-option.is-selected {
+    border-color: #a58e60;
+    background: #f7f2e9;
+
+    box-shadow: inset 0 0 0 1px #a58e60;
+}
+
+/* Dấu tích */
+
+.atelier-visual-option.is-selected::after {
+    content: "✓";
+
+    position: absolute;
+
+    top: 10px;
+    right: 10px;
+
+    display: grid;
+    place-items: center;
+
+    width: 23px;
+    height: 23px;
+
+    border-radius: 50%;
+
+    background: #a58e60;
+    color: #ffffff;
+
+    font-size: 12px;
+}
+
+/* Điều khiển bằng bàn phím */
+
+.atelier-visual-option:focus-visible {
+    outline: 2px solid #a58e60;
+    outline-offset: 3px;
+}
+
+.atelier-visual-option:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Ghi chú bên dưới ảnh */
+
+.atelier-visual-hint {
+    display: block;
+
+    margin-top: 8px;
+
+    color: #8a8175;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Bỏ lựa chọn cũ */
+
+.atelier-visual-clear {
+    border: 0;
+    background: transparent;
+
+    color: #8e7546;
+
+    padding: 5px 0;
+
+    font-size: 12px;
+    text-decoration: underline;
+
+    cursor: pointer;
+}
+
+.atelier-visual-clear[hidden] {
+    display: none !important;
+}
+
+/* ========================================
+   LUMIÈRE - ADVANCED DESIGN OPTIONS
+   ======================================== */
+
+body[data-page="design-atelier"] .atelier-advanced {
+    grid-column: 1 / -1;
+
+    min-width: 0;
+
+    margin-top: 6px;
+
+    border: 1px solid #e5ded2;
+    border-radius: 8px;
+
+    background: #faf7f2;
+
+    overflow: hidden;
+}
+
+body[data-page="design-atelier"]
+.atelier-advanced summary {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 14px 16px;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    color: #8d764a;
+
+    cursor: pointer;
+    list-style: none;
+}
+
+.atelier-advanced summary::-webkit-details-marker {
+    display: none;
+}
+
+.atelier-advanced summary::after {
+    content: "+";
+
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.atelier-advanced[open] summary::after {
+    content: "−";
+}
+
+body[data-page="design-atelier"]
+.atelier-advanced-fields {
+    padding: 16px;
+
+    border-top: 1px solid #e5ded2;
+}
+
+.atelier-advanced-fields .field {
+    min-width: 0;
+}
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 760px) {
+
+    .atelier-visual-grid[data-columns="4"],
+    .atelier-visual-grid[data-columns="3"] {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        max-width: 100%;
+        gap: 8px;
+    }
+
+    .atelier-visual-option img {
+        max-height: 130px;
+    }
+
+    .atelier-visual-option span {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .atelier-visual-option {
+        transition: none;
+    }
+}

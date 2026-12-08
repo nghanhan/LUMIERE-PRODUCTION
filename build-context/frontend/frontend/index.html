@@ -22,6 +22,7 @@
   <script defer src="./assets/js/api.js?v=20261203payments1"></script>
   <script defer src="./assets/js/customer-ai.js"></script>
   <script defer src="./assets/js/app.js"></script>
+  <script defer src="./assets/js/hero-slider.js"></script>
   <script defer src="./assets/js/home-auth.js?v=20261201dropdown1"></script>
   <script defer src="./assets/js/header-search.js"></script>
   <script defer src="./assets/js/site.js?v=20261203payments1"></script>
@@ -141,7 +142,11 @@
   <main>
     <!-- HERO -->
     <section id="home" class="hero">
-      <div class="hero-image"></div>
+      <div class="hero-slider" aria-hidden="true">
+      <div class="hero-slide active"></div>
+      <div class="hero-slide"></div>
+      <div class="hero-slide"></div>
+    </div>
       <div class="hero-shade"></div>
 
       <div class="container hero-content">
@@ -152,10 +157,20 @@
           tôn vinh vẻ đẹp và dấu ấn riêng của bạn.
         </p>
         <a class="button button-dark" href="#shop">
-          KHÁM PHÁ NGAY <span>↗</span>
+          Khám phá bộ sưu tập <span>↗</span>
         </a>
       </div>
+      <button type="button"
+              class="hero-arrow hero-prev"
+              aria-label="Ảnh trước">
+        &#8249;
+      </button>
 
+      <button type="button"
+              class="hero-arrow hero-next"
+              aria-label="Ảnh tiếp theo">
+        &#8250;
+      </button>
     </section>
 
     <!-- CAM KẾT -->
@@ -180,7 +195,7 @@
       <div class="collection-grid">
         <a href="#shop" class="collection-card" data-category="Nhẫn">
           <img
-            src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=900&q=85"
+            src="./assets/images/collections/category-ring.png"
             alt="Bộ sưu tập nhẫn"
           />
           <span>
@@ -192,7 +207,7 @@
 
         <a href="#shop" class="collection-card" data-category="Dây chuyền">
           <img
-            src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=900&q=85"
+            src="./assets/images/collections/category-necklace.png"
             alt="Bộ sưu tập dây chuyền"
           />
           <span>
@@ -204,7 +219,7 @@
 
         <a href="#shop" class="collection-card" data-category="Bông tai">
           <img
-            src="https://images.unsplash.com/photo-1630019852942-f89202989a59?w=900&q=85"
+            src="./assets/images/collections/category-earrings.png"
             alt="Bộ sưu tập bông tai"
           />
           <span>
@@ -258,7 +273,7 @@
             class="button button-outline"
             type="button"
           >
-            XEM THÊM SẢN PHẨM <span>↗</span>
+            Xem thêm sản phẩm <span>↓</span>
           </button>
         </div>
       </div>
@@ -305,7 +320,7 @@
           id="open-chat-section"
           hidden
         >
-          TRÒ CHUYỆN VỚI AI <span>↗</span>
+          ✧ &nbsp; Trò chuyện cùng LUMIÈRE <span>↗</span>
         </button>
 
       </div>

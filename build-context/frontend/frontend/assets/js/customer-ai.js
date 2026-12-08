@@ -53,9 +53,11 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
   let pending = false;
   let conversationId = null;
   let atelierConversationId = null;
-  window.addEventListener('storage',event=>{
-    if(event.key==='lumiere_checkout_epoch'){
-      conversationId=null;atelierConversationId=null;messages.replaceChildren();
+  window.addEventListener("storage", (event) => {
+    if (event.key === "lumiere_checkout_epoch") {
+      conversationId = null;
+      atelierConversationId = null;
+      messages.replaceChildren();
     }
   });
   function toggle(open) {
@@ -85,17 +87,178 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
     messages.scrollTop = messages.scrollHeight;
     return el;
   }
+  // Hiển thị danh sách thiết kế và đơn hàng trong chatbot
+  function atelierDesignListMessage(text) {
+    const lines = String(text).split(/\r?\n/);
+
+    const designPattern =
+      /^(.+?)\s*\(([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\):\s*([^.\n]+)\.\s*(Chưa có giá chính thức đã duyệt\.|Giá chính thức:\s*(\d+(?:\.\d+)?)\s*VND\.)(.*)$/i;
+
+    const orderPattern =
+      /^Đơn\s*#(\d+)\s*\(([^)]+)\):\s*([^;]+);\s*([^;]+);\s*tổng\s*(\d+(?:\.\d+)?)\s*VND\.?$/i;
+
+    const rows = lines.map((line) => ({
+      line: line.trim(),
+      design: line.trim().match(designPattern),
+      order: line.trim().match(orderPattern),
+    }));
+
+    if (!rows.some((row) => row.design || row.order)) {
+      return null;
+    }
+
+    const el = document.createElement("div");
+    el.className = "lai-msg lai-bot";
+
+    const maxItems = 10;
+    let displayedCount = 0;
+
+    const money = (value) => Number(value).toLocaleString("vi-VN") + " ₫";
+
+    const addText = (parent, value) => {
+      const node = document.createElement("div");
+      node.textContent = value;
+      parent.append(node);
+      return node;
+    };
+
+    const addField = (parent, label, value, highlight = false) => {
+      const node = document.createElement("div");
+      const title = document.createElement("strong");
+
+      title.textContent = label;
+      node.append(title, document.createTextNode(value));
+
+      if (highlight) {
+        node.style.color = "#937b4c";
+        node.style.fontWeight = "600";
+      }
+
+      parent.append(node);
+    };
+
+    const addLink = (parent, label, href) => {
+      const link = document.createElement("a");
+
+      link.textContent = label;
+      link.href = href;
+
+      link.style.cssText =
+        "display:block;color:#937b4c;font-weight:600;margin-bottom:4px;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere;";
+
+      parent.append(link);
+      return link;
+    };
+
+    const createCard = () => {
+      const card = document.createElement("div");
+
+      card.style.cssText =
+        "border-top:1px solid #e9dfd2;padding-top:10px;margin-top:10px;";
+
+      return card;
+    };
+
+    for (const { line, design, order } of rows) {
+      if (/^Đang hiển thị tối đa/i.test(line)) {
+        continue;
+      }
+
+      if (design || order) {
+        if (displayedCount >= maxItems) continue;
+        displayedCount++;
+      }
+
+      // Danh sách thiết kế
+      if (design) {
+        const [, name, designId, status, priceText, price, extra] = design;
+
+        const card = createCard();
+
+        addLink(
+          card,
+          name,
+          "/pages/account.html#designs/" + encodeURIComponent(designId),
+        );
+
+        addField(card, "Thiết kế: ", status.trim());
+
+        if (price == null) {
+          addField(card, "Báo giá: ", "Chưa có giá chính thức đã duyệt.");
+        } else {
+          addField(card, "Giá chính thức: ", money(price), true);
+        }
+
+        if (extra.trim()) {
+          addText(card, extra.trim());
+        }
+
+        el.append(card);
+        continue;
+      }
+
+      // Danh sách đơn hàng
+      if (order) {
+        const [, orderId, orderCode, orderStatus, paymentStatus, orderTotal] =
+          order;
+
+        const card = createCard();
+
+        addLink(
+          card,
+          orderCode,
+          "/pages/order-detail.html?id=" + encodeURIComponent(orderId),
+        );
+
+        addField(card, "Đơn hàng: ", orderStatus.trim());
+
+        addField(
+          card,
+          "Thanh toán: ",
+          paymentStatus.trim().replace(/\s+thanh toán$/i, ""),
+        );
+
+        addField(card, "Tổng đơn hàng: ", money(orderTotal), true);
+
+        el.append(card);
+        continue;
+      }
+
+      if (line && displayedCount < maxItems) {
+        addText(el, line);
+      }
+    }
+
+    // Điều hướng đến danh sách đầy đủ
+    const note = document.createElement("div");
+
+    note.style.cssText =
+      "font-size:12px;color:#8c8170;margin-top:12px;padding-top:10px;border-top:1px solid #e9dfd2;";
+
+    if (displayedCount >= maxItems) {
+      addText(note, "Hiển thị tối đa 10 mục.");
+    }
+
+    addLink(note, "Xem tất cả đơn hàng →", "/pages/orders.html");
+
+    addLink(note, "Xem tất cả thiết kế →", "/pages/account.html#designs");
+
+    el.append(note);
+    messages.append(el);
+    messages.scrollTop = messages.scrollHeight;
+
+    return el;
+  }
 
   function atelierOrderMessage(answer) {
     const text = String(answer ?? "").trim();
 
     const pattern =
-      /^(.+?)\s*\([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\):\s*([^.\n]+)\.\s*Giá chính thức:\s*(\d+(?:\.\d+)?)\s*VND\.\s*Đơn\s*#\d+\s*\(([^)]+)\):\s*([^;]+);\s*([^;]+);\s*tổng\s*(\d+(?:\.\d+)?)\s*VND\.?$/i;
-
+      /^(.+?)\s*\([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\):\s*([^.\n]+)\.\s*Giá chính thức:\s*(\d+(?:\.\d+)?)\s*VND\.\s*Đơn\s*#(\d+)\s*\(([^)]+)\):\s*([^;]+);\s*([^;]+);\s*tổng\s*(\d+(?:\.\d+)?)\s*VND\.?$/i;
     const match = text.match(pattern);
 
     if (!match) {
-      return message(text, "lai-bot");
+      return atelierDesignListMessage(text) || message(text, "lai-bot");
     }
 
     const [
@@ -103,6 +266,7 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
       designName,
       designStatus,
       designPrice,
+      orderId,
       orderCode,
       orderStatus,
       paymentStatus,
@@ -136,7 +300,21 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
     el.append(intro);
 
     addLine("", designName, true);
-    addLine("Mã đơn hàng: ", orderCode);
+    const orderLine = document.createElement("div");
+    const orderLabel = document.createElement("strong");
+    const orderLink = document.createElement("a");
+
+    orderLabel.textContent = "Mã đơn hàng: ";
+    orderLink.textContent = orderCode;
+
+    orderLink.href =
+      "/pages/order-detail.html?id=" + encodeURIComponent(orderId);
+
+    orderLink.style.cssText =
+      "color:#937b4c;font-weight:600;text-decoration:underline;";
+
+    orderLine.append(orderLabel, orderLink);
+    el.append(orderLine);
 
     const space = document.createElement("div");
     space.style.height = "6px";
@@ -159,7 +337,6 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
 
     return el;
   }
-
 
   function productList(products) {
     if (!Array.isArray(products) || !products.length) return;
@@ -228,16 +405,33 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
     );
     try {
       let current;
-      try{current=await window.LUMIERE_API.me();}
-      catch(error){conversationId=null;atelierConversationId=null;messages.replaceChildren();throw error;}
-      if(current?.role!=='customer'||current.id!==widgetOwnerId){
-        conversationId=null;atelierConversationId=null;
-        messages.replaceChildren();widgetOwnerId=current?.id;
-        throw Error('Phiên tài khoản đã thay đổi. Vui lòng mở lại cuộc trò chuyện.');
+      try {
+        current = await window.LUMIERE_API.me();
+      } catch (error) {
+        conversationId = null;
+        atelierConversationId = null;
+        messages.replaceChildren();
+        throw error;
       }
-      const personal = await window.LUMIERE_API.request('/customer/ai/atelier/query', {
-        method:'POST',body:JSON.stringify({query,conversation_id:atelierConversationId}),
-      });
+      if (current?.role !== "customer" || current.id !== widgetOwnerId) {
+        conversationId = null;
+        atelierConversationId = null;
+        messages.replaceChildren();
+        widgetOwnerId = current?.id;
+        throw Error(
+          "Phiên tài khoản đã thay đổi. Vui lòng mở lại cuộc trò chuyện.",
+        );
+      }
+      const personal = await window.LUMIERE_API.request(
+        "/customer/ai/atelier/query",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            query,
+            conversation_id: atelierConversationId,
+          }),
+        },
+      );
       atelierConversationId = personal.conversation_id || null;
       if (personal.handled) {
         loading.remove();

@@ -1,5 +1,61 @@
 // Frontend design wishes, not manufacturing specifications or catalog facts.
 const PREFIX = "atelier-";
+/* LUMIÈRE - Visual design options */
+
+const OPTION_IMAGE_ROOT = "../assets/images/atelier/";
+
+const VISUAL_OPTIONS = {
+  "ring-shape": [
+    ["Trơn", "Nhẫn trơn", "ring-plain.webp"],
+    ["Solitaire", "Một đá", "ring-solitaire.webp"],
+    ["Halo", "Viền đá", "ring-halo.webp"],
+    ["Đính đá quanh thân", "Đính đá thân", "ring-eternity.webp"]
+  ],
+
+  "necklace-chain": [
+    ["Dây mảnh", "Dây mảnh", "necklace-thin.webp"],
+    ["Mắt xích", "Mắt xích", "necklace-link.webp"],
+    ["Dây xoắn", "Dây xoắn", "necklace-rope.webp"]
+  ],
+
+  "bracelet-style": [
+    ["Mắt xích", "Mắt xích", "bracelet-link.webp"],
+    ["Dây mảnh", "Dây mảnh", "bracelet-thin.webp"],
+    ["Chuỗi hạt", "Chuỗi hạt", "bracelet-beads.webp"]
+  ],
+
+  "earring-type": [
+    ["Nụ", "Bông tai nụ", "earring-stud.webp"],
+    ["Khoen", "Bông tai khoen", "earring-hoop.webp"],
+    ["Dài", "Bông tai dài", "earring-drop.webp"]
+  ]
+};
+
+/* LUMIÈRE - Simplified dropdown options */
+
+const SIMPLIFIED_OPTIONS = {
+  "ring-engrave": ["no"],
+  occasion: ["birthday", "anniversary", "everyday", "other"],
+
+  theme: ["love", "nature", "luck", "other"],
+
+  material: ["1", "3", "4"],
+
+  gemstone: ["1", "2", "3"],
+
+  color: ["white", "gold", "pink"],
+
+  "ring-stone-shape": ["Tròn", "Oval", "Giọt nước", "Không đá"],
+
+  pendant: ["heart", "flower", "teardrop", "none", "other"],
+
+  "necklace-stones": ["Một viên chủ", "Viền mặt dây", "Không đính đá"],
+
+  charm: ["heart", "flower", "clover", "none", "other"],
+
+  "earring-shape": ["Tròn", "Trái tim", "Giọt nước", "Khác"],
+};
+
 const options = values => values.map(value => Array.isArray(value) ? value : [value, value]);
 function select(name, label, values, extra = "") {
   return `<div class="field" ${extra}><label for="${PREFIX + name}">${label}</label><select id="${PREFIX + name}" name="${name}"><option value="">Chọn tùy ý</option>${options(values).map(([value, text]) => `<option value="${value}">${text}</option>`).join("")}</select></div>`;
@@ -27,7 +83,7 @@ const RING = () =>
   select("ring-mode", "Nhẫn đơn / cặp", [["single", "Nhẫn đơn"], ["pair", "Nhẫn cặp"]]) +
   dimension("ring-size-1", "Ni nhẫn 1", [10, 12, 14, 16, 18, 20, 22], "ni", 1, 40, 0.5) +
   dimension("ring-size-2", "Ni nhẫn 2", [10, 12, 14, 16, 18, 20, 22], "ni", 1, 40, 0.5, 'data-pair-only hidden') +
-  select("ring-shape", "Kiểu dáng nhẫn", ["Trơn", "Solitaire", "Halo", "Đính đá quanh thân", "Xoắn", "Hoa", "Trái tim", "Vô cực", "Hình học", ["Khác", "Kiểu dáng khác"]]) +
+  select("ring-shape", "Mẫu nhẫn", ["Trơn", "Solitaire", "Halo", "Đính đá quanh thân", "Xoắn", "Hoa", "Trái tim", "Vô cực", "Hình học", ["Khác", "Kiểu dáng khác"]]) +
   other("ring-shape", "Mô tả kiểu dáng nhẫn khác") +
   select("ring-stone-shape", "Hình dáng đá", ["Tròn", "Oval", "Trái tim", "Vuông", "Giọt nước", "Chữ nhật", "Marquise", "Không đá"]) +
   dimension("ring-width", "Độ rộng thân", [1.5, 2, 3, 4, 5, 6], "mm", 0.5, 30, 0.1) +
@@ -68,36 +124,275 @@ const BUILDERS = {1: RING, 2: NECKLACE, 4: BRACELET, 3: EARRING};
 
 export function mountCustomization(form) {
   const mount = form.querySelector("#atelier-custom-fields");
-  for (const [name, label] of [["occasion", "Mô tả dịp sử dụng khác"], ["theme", "Mô tả chủ đề khác"]]) {
-    form.elements.namedItem(name).closest(".field").insertAdjacentHTML("afterend", other(name, label));
+  for (const [name, label] of [
+    ["occasion", "Mô tả dịp sử dụng khác"],
+    ["theme", "Mô tả chủ đề khác"],
+  ]) {
+    form.elements
+      .namedItem(name)
+      .closest(".field")
+      .insertAdjacentHTML("afterend", other(name, label));
   }
-  const controls = () => form.querySelectorAll("#atelier-custom-fields input, #atelier-custom-fields select, [data-other-for] input, [data-other-select]");
-  const value = name => form.elements.namedItem(name)?.value || "";
+  const controls = () =>
+    form.querySelectorAll(
+      "#atelier-custom-fields input, #atelier-custom-fields select, [data-other-for] input, [data-other-select]",
+    );
+  const value = (name) => form.elements.namedItem(name)?.value || "";
   function inlineOthers() {
-    for (const group of form.querySelectorAll("[data-other-for]:not([data-inline-ready])")) {
-      const select = form.elements.namedItem(group.dataset.otherFor), input = group.querySelector("input");
-      const field = select.closest(".field"), slot = document.createElement("div");
+    for (const group of form.querySelectorAll(
+      "[data-other-for]:not([data-inline-ready])",
+    )) {
+      const select = form.elements.namedItem(group.dataset.otherFor),
+        input = group.querySelector("input");
+      const field = select.closest(".field"),
+        slot = document.createElement("div");
       slot.className = "atelier-choice-slot";
       select.dataset.otherSelect = "true";
-      input.setAttribute("aria-label", group.querySelector("label").textContent);
-      input.placeholder = "Nhập mô tả…"; input.title = "Tối đa 500 ký tự.";
-      group.querySelector("label").remove(); group.querySelector("small").hidden = true;
-      group.className = "atelier-other-entry"; group.dataset.inlineReady = "true";
-      select.before(slot); slot.append(select, group);
+      input.setAttribute(
+        "aria-label",
+        group.querySelector("label").textContent,
+      );
+      input.placeholder = "Nhập mô tả…";
+      input.title = "Tối đa 500 ký tự.";
+      group.querySelector("label").remove();
+      group.querySelector("small").hidden = true;
+      group.className = "atelier-other-entry";
+      group.dataset.inlineReady = "true";
+      select.before(slot);
+      slot.append(select, group);
       const close = document.createElement("button");
-      close.type = "button"; close.className = "atelier-other-close"; close.textContent = "×";
-      close.setAttribute("aria-label", "Quay lại lựa chọn " + field.querySelector("label").textContent);
+      close.type = "button";
+      close.className = "atelier-other-close";
+      close.textContent = "×";
+      close.setAttribute(
+        "aria-label",
+        "Quay lại lựa chọn " + field.querySelector("label").textContent,
+      );
       close.addEventListener("click", () => {
-        select.value = ""; select.dispatchEvent(new Event("change", {bubbles: true})); select.focus({preventScroll: true});
+        select.value = "";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        select.focus({ preventScroll: true });
       });
       group.append(close);
     }
   }
+  function mountCategoryAdvanced() {
+    const category = value("category");
+
+    if (category === "3") {
+      mountAdvancedOptions(
+        mount,
+        [
+          "earring-lock",
+          "earring-symmetry",
+          "earring-left-design",
+          "earring-right-design",
+        ],
+        "Tùy chỉnh bông tai nâng cao",
+      );
+    }
+  }
+
+  /* =====================================
+     VISUAL DESIGN OPTIONS
+     ===================================== */
+
+  function mountVisualOptions() {
+    for (const [name, choices] of Object.entries(VISUAL_OPTIONS)) {
+      const select = form.elements.namedItem(name);
+
+      if (!select || select.dataset.visualReady) continue;
+
+      const field = select.closest(".field");
+
+      field.classList.add("atelier-visual-field");
+
+      select.dataset.visualReady = "true";
+      select.classList.add("atelier-visual-native");
+
+      const grid = document.createElement("div");
+
+      grid.className = "atelier-visual-grid";
+      grid.dataset.visualFor = name;
+      grid.dataset.columns = String(choices.length);
+
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-label", field.querySelector("label").textContent);
+
+      for (const [optionValue, label, filename] of choices) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "atelier-visual-option";
+        button.dataset.value = optionValue;
+        button.setAttribute("aria-pressed", "false");
+
+        const image = document.createElement("img");
+
+        image.src = OPTION_IMAGE_ROOT + filename;
+        image.alt = label;
+        image.loading = "lazy";
+        image.decoding = "async";
+
+        const caption = document.createElement("span");
+        caption.textContent = label;
+
+        button.append(image, caption);
+
+        button.addEventListener("click", () => {
+          select.value = select.value === optionValue ? "" : optionValue;
+
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        grid.append(button);
+      }
+
+      const hint = document.createElement("small");
+
+      hint.className = "atelier-visual-hint";
+      hint.setAttribute("aria-live", "polite");
+
+      const clearButton = document.createElement("button");
+
+      clearButton.type = "button";
+      clearButton.className = "atelier-visual-clear";
+      clearButton.textContent = "Bỏ lựa chọn cũ";
+      clearButton.hidden = true;
+
+      clearButton.addEventListener("click", () => {
+        select.value = "";
+
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      field.append(grid, hint, clearButton);
+    }
+
+    syncVisualOptions();
+  }
+
+  function syncVisualOptions() {
+    for (const grid of mount.querySelectorAll("[data-visual-for]")) {
+      const select = form.elements.namedItem(grid.dataset.visualFor);
+
+      if (!select) continue;
+
+      const buttons = [...grid.querySelectorAll("button")];
+
+      for (const button of buttons) {
+        const active = button.dataset.value === select.value;
+
+        button.classList.toggle("is-selected", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = select.disabled;
+      }
+
+      const legacy =
+        Boolean(select.value) &&
+        !buttons.some((button) => button.dataset.value === select.value);
+
+      const field = select.closest(".field");
+
+      const hint = field.querySelector(".atelier-visual-hint");
+      const clearButton = field.querySelector(".atelier-visual-clear");
+
+      if (legacy) {
+        hint.textContent =
+          "Lựa chọn đã lưu: " +
+          (select.selectedOptions[0]?.textContent || select.value);
+
+        clearButton.hidden = false;
+      } else {
+        hint.textContent =
+          "Chọn mẫu yêu thích hoặc bỏ qua. Bấm lại để bỏ chọn.";
+
+        clearButton.hidden = true;
+      }
+
+      clearButton.disabled = select.disabled;
+    }
+  }
+
+  /* =====================================
+     SIMPLIFIED DROPDOWN OPTIONS
+     ===================================== */
+
+  function applySimplifiedOptions() {
+    for (const [name, allowed] of Object.entries(SIMPLIFIED_OPTIONS)) {
+      const select = form.elements.namedItem(name);
+
+      if (!select || select.tagName !== "SELECT") continue;
+
+      for (const option of select.options) {
+        const visible =
+          option.value === "" ||
+          allowed.includes(option.value) ||
+          option.value === select.value;
+
+        option.hidden = !visible;
+
+        if (name !== "necklace-stones") {
+          option.disabled = !visible;
+        }
+      }
+    }
+  }
+
+  /* =====================================
+     ADVANCED OPTIONS
+     ===================================== */
+
+  function mountAdvancedOptions(parent, names, title) {
+    const fields = names
+      .map((name) => form.elements.namedItem(name)?.closest(".field"))
+      .filter((field) => field && field.parentElement === parent);
+
+    if (!fields.length) return;
+
+    const details = document.createElement("details");
+    details.className = "atelier-advanced";
+
+    const heading = document.createElement("summary");
+    heading.textContent = title;
+
+    const content = document.createElement("div");
+
+    content.className = "atelier-fields atelier-advanced-fields";
+
+    details.append(heading, content);
+
+    for (const field of fields) {
+      content.append(field);
+    }
+
+    parent.append(details);
+  }
+
+  function mountCommonAdvanced() {
+    const parent = form.querySelector(
+      ".atelier-inspiration-fields > .atelier-fields",
+    );
+
+    if (!parent || parent.querySelector(".atelier-advanced")) return;
+
+    mountAdvancedOptions(
+      parent,
+      ["audience", "theme", "season", "color"],
+      "Thông tin cảm hứng bổ sung",
+    );
+  }
+
   function clear(group) {
     for (const input of group.querySelectorAll("input, select")) {
-      input.value = ""; input.setCustomValidity(""); input.removeAttribute("aria-invalid");
+      input.value = "";
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
     }
-    group.querySelectorAll(".atelier-field-error").forEach(error => { error.hidden = true; error.textContent = ""; });
+    group.querySelectorAll(".atelier-field-error").forEach((error) => {
+      error.hidden = true;
+      error.textContent = "";
+    });
   }
   function show(group, visible) {
     if (!group) return;
@@ -106,11 +401,17 @@ export function mountCustomization(form) {
   }
   function dependencies(changed) {
     const plainRing = value("ring-shape") === "Trơn";
-    const noPendantStones = ["letter", "name", "none"].includes(value("pendant"));
+    const noPendantStones = ["letter", "name", "none"].includes(
+      value("pendant"),
+    );
     const noCharmStones = ["letter", "name"].includes(value("charm"));
     const gemstone = form.elements.namedItem("gemstone");
-    const noStones = plainRing || noPendantStones || noCharmStones ||
-      value("necklace-stones") === "Không đính đá" || value("ring-stone-shape") === "Không đá";
+    const noStones =
+      plainRing ||
+      noPendantStones ||
+      noCharmStones ||
+      value("necklace-stones") === "Không đính đá" ||
+      value("ring-stone-shape") === "Không đá";
     show(gemstone.closest(".field"), !noStones);
     gemstone.disabled = noStones;
     const stoneShape = form.elements.namedItem("ring-stone-shape");
@@ -118,13 +419,29 @@ export function mountCustomization(form) {
     const stoneLayout = form.elements.namedItem("necklace-stones");
     if (stoneLayout) show(stoneLayout.closest(".field"), !noPendantStones);
     const pair = value("ring-mode") === "pair";
-    mount.querySelectorAll("[data-pair-only]").forEach(group => show(group, pair));
-    mount.querySelectorAll("[data-engraving]").forEach(group => show(group,
-      value("ring-engrave") === "yes" && (group.dataset.engraving === "first" || pair)));
+    const engraving = form.elements.namedItem("ring-engrave");
+
+    if (engraving) {
+      engraving.closest(".field").hidden = engraving.value !== "yes";
+    }
+    mount
+      .querySelectorAll("[data-pair-only]")
+      .forEach((group) => show(group, pair));
+    mount
+      .querySelectorAll("[data-engraving]")
+      .forEach((group) =>
+        show(
+          group,
+          value("ring-engrave") === "yes" &&
+            (group.dataset.engraving === "first" || pair),
+        ),
+      );
     const decoration = value("pendant") || value("charm");
     const stones = form.elements.namedItem("necklace-stones");
     if (stones) {
-      const rim = [...stones.options].find(option => option.value === "Viền mặt dây");
+      const rim = [...stones.options].find(
+        (option) => option.value === "Viền mặt dây",
+      );
       rim.disabled = value("pendant") === "none";
       if (rim.disabled && stones.value === rim.value) stones.value = "";
     }
@@ -136,25 +453,45 @@ export function mountCustomization(form) {
       const input = form.elements.namedItem("lettering-text");
       input.dataset.kind = decoration;
       input.maxLength = decoration === "letter" ? 2 : 30;
-      input.labels[0].textContent = decoration === "letter" ? "Chữ cái mong muốn" : "Tên riêng mong muốn";
-      input.nextElementSibling.textContent = decoration === "letter" ? "Một chữ cái, hỗ trợ tiếng Việt." : "Tối đa 30 ký tự.";
+      input.labels[0].textContent =
+        decoration === "letter" ? "Chữ cái mong muốn" : "Tên riêng mong muốn";
+      input.nextElementSibling.textContent =
+        decoration === "letter"
+          ? "Một chữ cái, hỗ trợ tiếng Việt."
+          : "Tối đa 30 ký tự.";
     }
-    show(mount.querySelector("[data-charm-count]"), Boolean(value("charm")) && value("charm") !== "none");
-    show(mount.querySelector("[data-zodiac]"), decoration === "zodiac" || value("theme") === "zodiac");
-    form.querySelectorAll("[data-other-for]").forEach(group => {
+    show(
+      mount.querySelector("[data-charm-count]"),
+      Boolean(value("charm")) && value("charm") !== "none",
+    );
+    show(
+      mount.querySelector("[data-zodiac]"),
+      decoration === "zodiac" || value("theme") === "zodiac",
+    );
+    form.querySelectorAll("[data-other-for]").forEach((group) => {
       const select = form.elements.namedItem(group.dataset.otherFor);
       const active = ["other", "Khác"].includes(select.value);
-      show(group, active); select.hidden = active;
-      select.closest(".field").querySelector("label").htmlFor = active ? group.querySelector("input").id : select.id;
+      show(group, active);
+      select.hidden = active;
+      select.closest(".field").querySelector("label").htmlFor = active
+        ? group.querySelector("input").id
+        : select.id;
     });
-    mount.querySelectorAll("[data-asymmetric]").forEach(group =>
-      show(group, value("earring-symmetry") === "asymmetric"));
+    mount
+      .querySelectorAll("[data-asymmetric]")
+      .forEach((group) =>
+        show(group, value("earring-symmetry") === "asymmetric"),
+      );
     for (const group of mount.querySelectorAll("[data-custom-for]")) {
       const select = form.elements.namedItem(group.dataset.customFor);
       show(group, select.value === "custom" && !select.closest("[hidden]"));
     }
     for (const input of controls()) {
-      input.disabled = Boolean(input.dataset.otherSelect ? input.closest(".field").closest("[hidden]") : input.closest("[hidden]"));
+      input.disabled = Boolean(
+        input.dataset.otherSelect
+          ? input.closest(".field").closest("[hidden]")
+          : input.closest("[hidden]"),
+      );
       input.required = !input.disabled && input.dataset.required === "true";
     }
   }
@@ -163,18 +500,34 @@ export function mountCustomization(form) {
       input.setCustomValidity("");
       if (input.disabled) continue;
       const normalized = input.value.trim().normalize("NFC");
-      if (input.required && !normalized) input.setCustomValidity("Vui lòng nhập nội dung cho lựa chọn này.");
-      else if (input.dataset.kind === "letter" && !/^\p{L}$/u.test(normalized)) input.setCustomValidity("Vui lòng nhập đúng một chữ cái.");
-      else if (input.dataset.kind === "name" && !/^[\p{L}\p{M}\p{N}\s.'’\-]+$/u.test(normalized)) input.setCustomValidity("Tên chỉ gồm chữ, số, khoảng trắng, dấu chấm, gạch nối hoặc dấu nháy.");
-      else if (input.dataset.kind && /[\u0000-\u001f\u007f]/u.test(input.value)) input.setCustomValidity("Nội dung có ký tự không hợp lệ.");
+      if (input.required && !normalized)
+        input.setCustomValidity("Vui lòng nhập nội dung cho lựa chọn này.");
+      else if (input.dataset.kind === "letter" && !/^\p{L}$/u.test(normalized))
+        input.setCustomValidity("Vui lòng nhập đúng một chữ cái.");
+      else if (
+        input.dataset.kind === "name" &&
+        !/^[\p{L}\p{M}\p{N}\s.'’\-]+$/u.test(normalized)
+      )
+        input.setCustomValidity(
+          "Tên chỉ gồm chữ, số, khoảng trắng, dấu chấm, gạch nối hoặc dấu nháy.",
+        );
+      else if (input.dataset.kind && /[\u0000-\u001f\u007f]/u.test(input.value))
+        input.setCustomValidity("Nội dung có ký tự không hợp lệ.");
       const invalid = !input.validity.valid;
       input.setAttribute("aria-invalid", String(invalid));
       const id = input.id + "-error";
       let error = form.querySelector("#" + id);
       if (!error) {
-        error = document.createElement("small"); error.id = id; error.className = "atelier-field-error";
+        error = document.createElement("small");
+        error.id = id;
+        error.className = "atelier-field-error";
         input.parentElement.append(error);
-        input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), id].filter(Boolean).join(" "));
+        input.setAttribute(
+          "aria-describedby",
+          [input.getAttribute("aria-describedby"), id]
+            .filter(Boolean)
+            .join(" "),
+        );
       }
       error.hidden = !invalid;
       error.textContent = invalid ? input.validationMessage : "";
@@ -183,11 +536,16 @@ export function mountCustomization(form) {
   function preview() {
     const group = mount.querySelector("[data-lettering]");
     if (!group) return;
-    const text = group.querySelector("svg text"), heart = group.querySelector("svg path");
+    const text = group.querySelector("svg text"),
+      heart = group.querySelector("svg path");
     if (group.hidden) {
       text.textContent = "";
-      if (heart) { heart.setAttribute("hidden", ""); heart.setAttribute("display", "none"); }
-      group.querySelector("svg").removeAttribute("aria-label"); return;
+      if (heart) {
+        heart.setAttribute("hidden", "");
+        heart.setAttribute("display", "none");
+      }
+      group.querySelector("svg").removeAttribute("aria-label");
+      return;
     }
     const content = value("lettering-text").trim().normalize("NFC");
     const withHeart = Boolean(heart) && value("lettering-heart") === "yes";
@@ -197,27 +555,56 @@ export function mountCustomization(form) {
     text.setAttribute("font-size", "42");
     const maxWidth = withHeart ? 260 : 310;
     const length = text.getComputedTextLength();
-    if (length > maxWidth) text.setAttribute("font-size", String(42 * maxWidth / length));
+    if (length > maxWidth)
+      text.setAttribute("font-size", String((42 * maxWidth) / length));
     text.setAttribute("x", withHeart ? "164" : "180");
     if (heart) {
       heart.toggleAttribute("hidden", !withHeart);
       heart.setAttribute("display", withHeart ? "inline" : "none");
-      heart.setAttribute("transform", `translate(${164 + text.getComputedTextLength() / 2 + 8}, 45)`);
+      heart.setAttribute(
+        "transform",
+        `translate(${164 + text.getComputedTextLength() / 2 + 8}, 45)`,
+      );
     }
-    group.querySelector("svg").setAttribute("aria-label", `Minh họa chữ: ${content || "Chữ của bạn"}${withHeart ? ", thêm trái tim" : ""}`);
+    group
+      .querySelector("svg")
+      .setAttribute(
+        "aria-label",
+        `Minh họa chữ: ${content || "Chữ của bạn"}${withHeart ? ", thêm trái tim" : ""}`,
+      );
   }
   function summary() {
-    const list = form.closest(".atelier-grid").querySelector("#atelier-summary-values");
+    const list = form
+      .closest(".atelier-grid")
+      .querySelector("#atelier-summary-values");
     list.replaceChildren();
     let errors = 0;
     function row(label, content) {
-      const wrapper = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = label; dd.textContent = content; wrapper.append(dt, dd); list.append(wrapper);
+      const wrapper = document.createElement("div"),
+        dt = document.createElement("dt"),
+        dd = document.createElement("dd");
+      dt.textContent = label;
+      dd.textContent = content;
+      wrapper.append(dt, dd);
+      list.append(wrapper);
     }
-    row("Loại trang sức", form.querySelector('input[name="category"]:checked + span')?.textContent || 'Chưa chọn');
+    row(
+      "Loại trang sức",
+      form.querySelector('input[name="category"]:checked + span')
+        ?.textContent || "Chưa chọn",
+    );
     for (const input of form.elements) {
-      if (!input.name || input.name === "category" || input.disabled || input.closest("[hidden]")) continue;
-      if (!input.validity.valid) { errors++; continue; }
+      if (
+        !input.name ||
+        input.name === "category" ||
+        input.disabled ||
+        input.closest("[hidden]")
+      )
+        continue;
+      if (!input.validity.valid) {
+        errors++;
+        continue;
+      }
       if (!input.value.trim() || input.type === "reset") continue;
       let content = input.value.trim();
       if (input.tagName === "SELECT") {
@@ -225,34 +612,91 @@ export function mountCustomization(form) {
         content = input.selectedOptions[0].textContent;
       }
       if (input.name === "budget") {
-        const digits = input.value.replace(/\s*(?:VNĐ|VND|₫|đ)$/iu, "").replaceAll(".", "").trim();
-        content = new Intl.NumberFormat("vi-VN").format(BigInt(digits)) + " VNĐ";
+        const digits = input.value
+          .replace(/\s*(?:VNĐ|VND|₫|đ)$/iu, "")
+          .replaceAll(".", "")
+          .trim();
+        content =
+          new Intl.NumberFormat("vi-VN").format(BigInt(digits)) + " VNĐ";
       } else if (input.dataset.unit) content += " " + input.dataset.unit;
-      const label = input.labels?.[0]?.textContent.replace(/\s*\(không bắt buộc\)/, "").trim();
+      const label = input.labels?.[0]?.textContent
+        .replace(/\s*\(không bắt buộc\)/, "")
+        .trim();
       row(label || input.name, content);
     }
-    form.closest(".atelier-grid").querySelector("#atelier-summary-status").textContent = errors
+    form
+      .closest(".atelier-grid")
+      .querySelector("#atelier-summary-status").textContent = errors
       ? `${errors} trường cần kiểm tra. Thông tin chưa hợp lệ chưa được đưa vào tóm tắt.`
       : "Brief thể hiện mong muốn thiết kế; sẽ được lưu riêng cho tài khoản của bạn.";
   }
-  function refresh(changed) { dependencies(changed); validate(); preview(); summary(); }
-  function build() {
-    const builder = BUILDERS[value('category')];
-    mount.innerHTML = builder ? builder() +
-      select("zodiac-sign", "Cung hoàng đạo mong muốn", ZODIAC, 'data-zodiac hidden')
-      : '';
-    if (builder) form.elements.namedItem("zodiac-sign").dataset.required = "true";
-    inlineOthers();
-    refresh();
-  }
-  form.addEventListener("change", event => {
-    if (event.target.name === "category") build(); else refresh(event.target.name);
+    function refresh(changed) {
+      dependencies(changed);
+      applySimplifiedOptions();
+      validate();
+      preview();
+      summary();
+      syncVisualOptions();
+    }
+
+    function build() {
+      const builder = BUILDERS[value("category")];
+
+      mount.innerHTML = builder
+        ? builder() +
+          select(
+            "zodiac-sign",
+            "Cung hoàng đạo mong muốn",
+            ZODIAC,
+            "data-zodiac hidden",
+          )
+        : "";
+
+      if (builder) {
+        form.elements.namedItem("zodiac-sign").dataset.required = "true";
+      }
+
+      inlineOthers();
+
+      mountCommonAdvanced();
+      mountCategoryAdvanced();
+
+      mountVisualOptions();
+
+      refresh();
+    }
+
+    form.addEventListener(
+      "invalid",
+      (event) => {
+        let details = event.target.closest("details.atelier-advanced");
+
+        while (details) {
+          details.open = true;
+
+          details = details.parentElement.closest("details.atelier-advanced");
+        }
+      },
+      true,
+    );
+
+
+    form.addEventListener("change", (event) => {
+    if (event.target.name === "category") build();
+    else refresh(event.target.name);
     if (event.target.dataset.otherSelect && event.target.hidden)
-      event.target.closest(".field").querySelector("[data-other-for] input").focus({preventScroll: true});
+      event.target
+        .closest(".field")
+        .querySelector("[data-other-for] input")
+        .focus({ preventScroll: true });
   });
-  form.addEventListener("input", () => { validate(); preview(); summary(); });
+  form.addEventListener("input", () => {
+    validate();
+    preview();
+    summary();
+  });
   form.addEventListener("focusout", summary);
-  form.addEventListener('atelier-summary-refresh', summary);
+  form.addEventListener("atelier-summary-refresh", summary);
   // Native reset applies default values after its event; rebuild on the next task.
   form.addEventListener("reset", () => setTimeout(build, 0));
   document.fonts.ready.then(preview);
