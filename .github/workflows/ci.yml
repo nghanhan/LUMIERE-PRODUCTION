@@ -1,0 +1,96 @@
+name: LUMIERE CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumiere-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-source:
+    name: Source Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Python syntax
+        run: |
+          python3 -m compileall -q \
+            build-context/business/backend \
+            build-context/ai/AI \
+            build-context/business/shared \
+            build-context/ai/shared
+
+      - name: Check tracked private files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git ls-files -- \
+            config/vps.private.env \
+            config/local.private.env \
+            private/ | grep -q .; then
+            echo "ERROR: Private files are tracked"
+            exit 1
+          fi
+
+          echo "PRIVATE_FILE_CHECK: PASS"
+
+  docker-build:
+    name: Build ${{ matrix.service }}
+    needs: validate-source
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            context: build-context/frontend
+            dockerfile: docker/frontend/Dockerfile
+
+          - service: business-api
+            context: build-context/business
+            dockerfile: docker/business/Dockerfile
+
+          - service: ai-api
+            context: build-context/ai
+            dockerfile: docker/ai/Dockerfile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --file "${{ matrix.dockerfile }}" \
+            --tag "lumiere-ci-${{ matrix.service }}:test" \
+            "${{ matrix.context }}"
+
+  ci-result:
+    name: CI Result
+    if: always()
+    needs: [validate-source, docker-build]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify CI results
+        run: |
+          if [ "${{ needs.validate-source.result }}" != "success" ] || \
+             [ "${{ needs.docker-build.result }}" != "success" ]; then
+            echo "CI FAILED"
+            exit 1
+          fi
+
+          echo "LUMIERE CI: PASS"
