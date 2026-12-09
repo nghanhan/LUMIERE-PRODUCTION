@@ -68,4 +68,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$SSH_DIR/known_hosts" \
             -o ConnectTimeout=15 \
-            "root@$VPS_HOST" "plan $GITHUB_SHA"
+            "root@$VPS_HOST" "release-plan $GITHUB_SHA"
