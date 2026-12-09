@@ -1,0 +1,114 @@
+name: lumiere-production-release
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+
+services:
+  reverse-proxy:
+    <<: *runtime
+    image: nginx:1.28-alpine
+    ports: ['127.0.0.1:${PUBLIC_PORT:-28080}:8080']
+    volumes: ['./docker/proxy/nginx.vps.conf:/etc/nginx/nginx.conf:ro']
+    networks: [edge]
+    mem_limit: 128m
+    depends_on: [frontend, business-api, ai-api]
+
+  frontend:
+    <<: *runtime
+    build: {context: ./build-context/frontend, dockerfile: ../../docker/frontend/Dockerfile}
+    networks: [edge]
+    mem_limit: 128m
+
+  business-api:
+    <<: *runtime
+    build: {context: ./build-context/business, dockerfile: ../../docker/business/Dockerfile}
+    env_file: [./config/vps.private.env]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      LUMIERE_AI_INTERNAL_URL: http://ai-api:8000
+      LUMIERE_PRODUCT_IMAGE_DIR: /srv/product-uploads
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      PRODUCT_INDEX_SYNC_ENABLED: 'false'
+      VNPAY_ENABLED: 'false'
+      SEPAY_ENABLED: ${SEPAY_ENABLED:-false}
+    volumes:
+      - production_product_images:/srv/product-uploads
+      - production_atelier_images:/atelier-images
+      - './private/atelier/business/operations.json:/atelier-images/.atelier-operations.json:ro'
+      - './private/smtp/business.env:/srv/backend/.smtp.env:ro'
+    networks: [edge, business-data, monitoring]
+    mem_limit: 768m
+    depends_on: {postgres: {condition: service_healthy}}
+
+  ai-api:
+    <<: *runtime
+    build: {context: ./build-context/ai, dockerfile: ../../docker/ai/Dockerfile}
+    env_file: [./config/vps.private.env]
+    environment:
+      BUSINESS_API_URL: http://business-api:8001
+      QDRANT_URL: http://qdrant:6333
+      NEO4J_URI: bolt://neo4j:7687
+      LUMIERE_RETRIEVAL_LIMITS_ENABLED: 'true'
+      LUMIERE_RETRIEVAL_V2_ENABLED: 'true'
+      MODEL_CACHE_PATH: /models
+    volumes:
+      - './private/model-cache:/models:ro'
+      - production_atelier_state:/atelier-acceptance
+      - './private/atelier/ai/operations.json:/atelier-acceptance/operations.json:ro'
+    networks: [edge, ai-data, monitoring]
+    mem_limit: 3g
+    depends_on:
+      business-api: {condition: service_started}
+      neo4j: {condition: service_started}
+      qdrant: {condition: service_started}
+
+  postgres:
+    <<: *runtime
+    image: postgres:17.11
+    env_file: [./config/vps.private.env]
+    volumes: [production_postgres:/var/lib/postgresql/data]
+    networks: [business-data]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    <<: *runtime
+    image: neo4j:5.26.34
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-replace_me}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes: [production_neo4j:/data, production_neo4j_logs:/logs]
+    networks: [ai-data]
+    mem_limit: 1536m
+
+  qdrant:
+    <<: *runtime
+    image: qdrant/qdrant:v1.18.3
+    volumes: [production_qdrant:/qdrant/storage]
+    networks: [ai-data]
+    mem_limit: 1g
+
+networks:
+  edge: {}
+  business-data: {internal: true}
+  ai-data: {internal: true}
+  monitoring: {internal: true}
+
+volumes:
+  production_postgres: {}
+  production_neo4j: {}
+  production_neo4j_logs: {}
+  production_qdrant: {}
+  production_product_images: {}
+  production_atelier_images: {}
+  production_atelier_state: {}
