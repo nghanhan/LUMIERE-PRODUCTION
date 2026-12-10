@@ -2,6 +2,20 @@ name: LUMIERE Production Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Deployment mode'
+        required: true
+        type: choice
+        default: plan
+        options:
+          - plan
+          - deploy
+      release_sha:
+        description: 'Approved application release SHA'
+        required: true
+        type: string
+        default: '5ccb9f1d132ead71228bc94e97c0cadda6d6850c'
 
 permissions:
   actions: read
@@ -18,42 +32,57 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Verify CI passed for selected commit
+      - name: Verify application and workflow CI
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.sha }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          WORKFLOW_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
 
-          RESULT="$(gh api \
-            "repos/$REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&branch=main&event=push&status=completed" \
-            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
 
-          if [ "$RESULT" -lt 1 ]; then
-            echo "CI_GATE: FAIL"
-            exit 1
-          fi
+          for TARGET_SHA in "$RELEASE_SHA" "$WORKFLOW_SHA"; do
+            RESULT="$(gh api \
+              "repos/$REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&branch=main&event=push&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
 
-          echo "CI_GATE: PASS"
+            if [[ "$RESULT" -lt 1 ]]; then
+              echo "CI_GATE: FAIL ($TARGET_SHA)"
+              exit 1
+            fi
 
-  production-plan:
+            echo "CI_GATE: PASS ($TARGET_SHA)"
+          done
+
+  production:
     needs: verify-ci
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 10
+    timeout-minutes: 30
 
     steps:
-      - name: Production deployment plan
+      - name: Execute approved production release
         shell: bash
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           umask 077
+
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          case "$MODE" in
+            plan) COMMAND="release-plan" ;;
+            deploy) COMMAND="release-deploy" ;;
+            *) exit 1 ;;
+          esac
 
           SSH_DIR="$(mktemp -d)"
           trap 'rm -rf "$SSH_DIR"' EXIT
@@ -68,4 +97,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$SSH_DIR/known_hosts" \
             -o ConnectTimeout=15 \
-            "root@$VPS_HOST" "release-plan $GITHUB_SHA"
+            "root@$VPS_HOST" "$COMMAND $RELEASE_SHA"
