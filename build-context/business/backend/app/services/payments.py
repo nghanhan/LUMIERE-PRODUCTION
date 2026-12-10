@@ -87,6 +87,8 @@ def confirm_cod(db, admin_id, order_id, reference, *, allow_staff=False):
             )
             db.add(payment)
             order.payment_status = "paid"
+            from app.services.notifications import payment_confirmed
+            payment_confirmed(db, order)
             db.flush()
             result = PaymentResponse.model_validate(payment).model_dump()
         from app.services.loyalty import reconcile_order
@@ -169,6 +171,8 @@ def ipn(db, pairs):
                     payment.provider_transaction_id = gateway_id
                     payment.status = "succeeded"
                     order.payment_status = "paid"
+                    from app.services.notifications import payment_confirmed
+                    payment_confirmed(db, order)
                     from app.services.loyalty import reconcile_order
                     reconcile_order(db, order)
             elif terminal_failure:

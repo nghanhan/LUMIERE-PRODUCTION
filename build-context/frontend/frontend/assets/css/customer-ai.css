@@ -6,46 +6,96 @@
     position: fixed;
     right: 24px;
     bottom: 24px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #fffdf8;
-    color: #786442;
-    border: 1px solid #cdbb98;
-    border-radius: 50px;
-    padding: 7px 17px 7px 7px;
-    box-shadow: 0 6px 25px rgba(107, 83, 32, 0.13);
+    display: block;
+    width: 52px;
+    height: 52px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    overflow: visible;
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.lai-launch span {
+.lai-launch .lumi-chat-label {
+    position: absolute;
+    right: 40px;
+    bottom: 62px;
+    background: #292722;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    padding: 7px 11px;
+    border-radius: 7px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px #0002;
+}
+
+.lai-launch .lumi-chat-label::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    bottom: -6px;
+    border-left: 10px solid transparent;
+    border-top: 8px solid #292722;
+}
+
+.lai-launch .lumi-chat-icon {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #bca576, #8e764d);
+    background: linear-gradient(145deg, #c8b184, #a18652);
     color: #ffffff;
-    font-size: 24px;
-    margin-right: 0;
+    box-shadow: 0 4px 12px #8d744c44;
+    transform-origin: center 80%;
+    animation: lumi-chat-shake 4s ease-in-out infinite;
 }
 
-.lai-launch::after {
-    content: "";
-    width: 5px;
-    height: 5px;
-    background: #a58e60;
+.lai-launch .lumi-chat-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+@keyframes lumi-chat-shake {
+    0%, 24%, 100% {
+        transform: rotate(0deg);
+    }
+
+    4%, 12%, 20% {
+        transform: rotate(-13deg);
+    }
+
+    8%, 16% {
+        transform: rotate(13deg);
+    }
+}
+
+.lai-launch:hover .lumi-chat-icon {
+    animation-play-state: paused;
+}
+
+.lai-launch[aria-expanded="true"] .lumi-chat-label {
+    visibility: hidden;
+}
+
+.lai-launch[aria-expanded="true"] .lumi-chat-icon {
+    animation: none;
+}
+
+.lai-launch:focus-visible {
+    outline: 2px solid #a18652;
+    outline-offset: 5px;
     border-radius: 50%;
 }
 
-.lai-launch:hover {
-    background: #fffdf8;
-    transform: translateY(-3px);
-    box-shadow: 0 10px 30px rgba(107, 83, 32, 0.22);
+@media (prefers-reduced-motion: reduce) {
+    .lai-launch .lumi-chat-icon {
+        animation: none;
+    }
 }
 
 .lai-dialog{position:fixed;right:24px;bottom:92px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 115px));background:#fcf9f5;border:1px solid #d8cab9;box-shadow:0 16px 56px #0004;display:flex;flex-direction:column;overflow:hidden}

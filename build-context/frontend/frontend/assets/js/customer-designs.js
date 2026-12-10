@@ -1,5 +1,4 @@
-import {STATES,request,mountDetail} from './atelier-management.js?v=20261205p26brief';
-export function mountDesigns(mount,customerId) {
+import {STATES,request,mountDetail} from './atelier-management.js?v=20261210pricing5ui';export function mountDesigns(mount,customerId) {
   let page=1,dispose=()=>{},epoch=0;
   let search='',status='';
   const text=(parent,tag,value,className)=>{const el=document.createElement(tag);el.textContent=value;if(className)el.className=className;parent.append(el);return el;};

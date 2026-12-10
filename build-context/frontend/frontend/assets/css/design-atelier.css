@@ -695,13 +695,11 @@ body[data-page="design-atelier"]
 #atelier-panel-exclusive
 .design-concept > .design-information
 > [role="tabpanel"]:not([hidden]) {
-  max-height: 245px;
+  height: auto;
+  max-height: none;
   min-height: 145px;
-  overflow-y: auto;
-  padding: 12px 6px 3px 0;
-  scrollbar-width: thin;
-  scrollbar-color: #d6c8ae transparent;
-  overscroll-behavior: contain;
+  overflow: visible;
+  padding: 16px 0 8px;
 }
 
 #atelier-panel-exclusive
@@ -783,6 +781,96 @@ body[data-page="design-atelier"]
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 10px 0;
+}
+
+#atelier-panel-exclusive
+.atelier-quote-detail > .atelier-pricing-breakdown {
+  display: block;
+  margin: 16px 0 12px;
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-breakdown > .atelier-pricing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-row > dt {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-row > dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-breakdown > .atelier-pricing-total {
+  padding: 18px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-total > dt {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#atelier-panel-exclusive
+.atelier-pricing-total > dd {
+  color: var(--gold);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+#atelier-panel-exclusive
+.atelier-quote-detail > .atelier-budget-comparison {
+  margin: 12px 0 18px;
+  padding: 11px 13px;
+  border-radius: 5px;
+  background: #f0f2e9;
+  color: #617049;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#atelier-panel-exclusive
+.atelier-budget-comparison.is-over-budget {
+  background: #f8eee7;
+  color: #a35c45;
+}
+
+@media (max-width: 480px) {
+  #atelier-panel-exclusive
+  .atelier-pricing-breakdown > .atelier-pricing-row {
+    gap: 8px;
+  }
+
+  #atelier-panel-exclusive
+  .atelier-pricing-total > dd {
+    font-size: 17px;
+  }
+
+  #atelier-panel-exclusive
+  .atelier-pricing-row > dt,
+  #atelier-panel-exclusive
+  .atelier-pricing-row > dd {
+    font-size: 12px;
+  }
 }
 
 #atelier-panel-exclusive .atelier-quote-actions {
@@ -1534,4 +1622,255 @@ body[data-page="design-atelier"]
     .atelier-visual-option {
         transition: none;
     }
+}
+/* ========================================
+   ATELIER GUEST ACCESS
+   ======================================== */
+
+.atelier-login-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  margin: 0 0 24px;
+  background: #f8f6ef;
+  border: 1px solid #dcd3bd;
+  border-radius: 8px;
+}
+
+.atelier-login-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #ede7d8;
+  color: #9c8c65;
+}
+
+.atelier-login-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.atelier-login-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.atelier-login-text strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #292722;
+}
+
+.atelier-login-text p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #77736c;
+}
+
+.atelier-login-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Khóa chức năng thiết kế dành cho Guest */
+
+.atelier-guest #atelier-form input:disabled,
+.atelier-guest #atelier-form select:disabled,
+.atelier-guest #atelier-form textarea:disabled,
+.atelier-guest #atelier-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.atelier-guest #atelier-form label {
+  cursor: not-allowed;
+}
+
+.atelier-guest .atelier-type-options label {
+  opacity: 0.65;
+}
+
+.atelier-guest #atelier-explore:disabled {
+  background: #d9d6cf;
+  border-color: #d9d6cf;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+  .atelier-login-notice {
+    flex-wrap: wrap;
+    padding: 15px;
+  }
+
+  .atelier-login-text {
+    flex: 1 1 calc(100% - 56px);
+  }
+
+  .atelier-login-button {
+    width: 100%;
+    text-align: center;
+  }
+}
+/* ========================================
+   ATELIER IMAGE QUOTA
+   ======================================== */
+
+.atelier-image-quota {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  background: #f5f1e8;
+  border: 1px solid #ddd4bf;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.atelier-image-quota[hidden],
+.atelier-image-quota [hidden] {
+  display: none !important;
+}
+
+.atelier-quota-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #292722;
+  font-size: 13px;
+}
+
+.atelier-quota-heading svg {
+  width: 18px;
+  height: 18px;
+  color: #a18652;
+  flex-shrink: 0;
+}
+
+.atelier-quota-heading strong {
+  font-weight: 600;
+}
+
+.atelier-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.atelier-quota-item {
+  min-width: 0;
+}
+
+.atelier-quota-item > span {
+  display: block;
+  font-size: 12px;
+  color: #80786b;
+  margin-bottom: 5px;
+}
+
+.atelier-quota-item > strong {
+  display: block;
+  font-size: 23px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #a18652;
+  margin-bottom: 9px;
+}
+
+.atelier-quota-bars {
+  display: flex;
+  gap: 4px;
+}
+
+.atelier-quota-bars > span {
+  flex: 1;
+  height: 5px;
+  border-radius: 5px;
+  background: #ded9ce;
+}
+
+.atelier-quota-bars > span.is-available {
+  background: #a18652;
+}
+
+.atelier-image-quota .atelier-quota-note {
+  margin: 13px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #80786b;
+}
+
+.atelier-image-quota .atelier-quota-warning {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #ddd4bf;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #a35c45;
+}
+
+@media (max-width: 480px) {
+  .atelier-image-quota {
+    padding: 13px;
+  }
+
+  .atelier-quota-grid {
+    gap: 12px;
+  }
+}
+
+/* ========================================
+   ATELIER PRICING ACTIONS AND LOADING
+   ======================================== */
+
+#atelier-results
+#atelier-results-status.atelier-processing-muted,
+
+#atelier-panel-exclusive
+[data-exclusive-status].atelier-processing-muted {
+  display: none;
+}
+
+#atelier-panel-exclusive
+.atelier-quote-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#atelier-panel-exclusive
+.atelier-quote-actions .button.is-pricing-loading {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+#atelier-panel-exclusive .atelier-action-spinner {
+  display: inline-block;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: atelier-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #atelier-panel-exclusive .atelier-action-spinner {
+    animation: none;
+  }
 }

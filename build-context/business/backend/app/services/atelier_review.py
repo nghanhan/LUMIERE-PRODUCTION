@@ -136,8 +136,10 @@ def customer_action(factory, actor, design_id, action, body=None):
                 raise HTTPException(409, 'Đề xuất hợp lệ chưa được lưu.')
             # Creation already persists the design. Save never inserts a new row.
             return {'id':str(design.id), 'saved':True, 'status':design.status}
-        if action == 'estimate':
-            if design.pricing_snapshot:
+        if action in ('estimate', 'preview'):
+            # Preview is deliberately read-only.  It never freezes the image,
+            # changes status, consumes quota, or writes a pricing snapshot.
+            if action == 'estimate' and design.pricing_snapshot:
                 return design.pricing_snapshot
             if design.status != 'ready' or not design.validated_proposal:
                 raise HTTPException(409, 'Chỉ tính giá cho đề xuất đã lưu và chưa gửi duyệt.')
@@ -146,41 +148,75 @@ def customer_action(factory, actor, design_id, action, body=None):
             now = datetime.now(timezone.utc)
             try:
                 snapshot = pricing.calculate(design, image, pricing.load_policy(now), now)
-            except ValueError:
+            except (ValueError, KeyError, TypeError):
                 raise HTTPException(409, 'Pricing policy không đáp ứng giới hạn; cần kiểm tra thủ công.') from None
-            design.pricing_snapshot = snapshot
-            design.estimated_price_vnd = pricing.official_amount(snapshot['total_vnd']) if snapshot['status']=='estimated' else None
-            design.priced_at = now
             return snapshot
         if action != 'submit':
             raise ValueError('Unknown action')
         body = Submission.model_validate(body)
         manual = body.submission_mode == 'manual_quote'
         request_sha = digest(body.model_dump(mode='json'))
-        if not manual and not design.pricing_snapshot:
-            raise HTTPException(409, {'code':'pricing_required','message':'Hãy tạo snapshot dự toán hoặc yêu cầu báo giá thủ công trước khi gửi.'})
-        same = (str(design.selected_generation_id) == str(body.selected_generation_id)
-                and (design.pricing_snapshot is None and design.estimated_price_vnd is None if manual
-                     else design.pricing_snapshot.get('sha256') == body.pricing_sha256))
-        if design.submission_revision == body.expected_submission_revision + 1 and same:
-            # A completed submit is replayable even if an Admin has since reviewed it.
-            if manual and (design.submission_snapshot or {}).get('request_sha256') != request_sha:
-                raise HTTPException(409, 'Yêu cầu gửi duyệt không khớp hồ sơ đã lưu.')
-            return receipt(design)
-        if design.submission_revision != body.expected_submission_revision or not same:
+        if not manual and not body.pricing_sha256:
+            raise HTTPException(409, {'code':'pricing_required','message':'Hãy tính giá dự kiến trước khi gửi.'})
+        same_binding = str(design.selected_generation_id) == str(body.selected_generation_id)
+        if design.submission_revision == body.expected_submission_revision + 1:
+            frozen = design.submission_snapshot or {}
+            frozen_pricing = (frozen.get('pricing') or {}).get('preview_sha256') or (frozen.get('pricing') or {}).get('sha256')
+            replay_same = (same_binding and frozen.get('selected_generation_id') == str(body.selected_generation_id)
+                and frozen.get('submission_mode', 'with_pricing') == body.submission_mode
+                and (manual or frozen_pricing == body.pricing_sha256)
+                and (not frozen.get('request_sha256') or frozen.get('request_sha256') == request_sha))
+            if replay_same:
+                return receipt(design)
+            raise HTTPException(409, 'Yêu cầu gửi duyệt không khớp hồ sơ đã lưu.')
+        if design.submission_revision != body.expected_submission_revision or not same_binding:
             raise HTTPException(409, 'Thiết kế đã thay đổi. Tải lại trước khi gửi duyệt.')
         if design.status not in ('ready','rejected') or not design.validated_proposal:
             raise HTTPException(409, 'Trạng thái thiết kế không cho phép gửi duyệt.')
         no_active(db, actor.id)
         image = selected(db, design)
-        if not manual and not pricing.valid_snapshot(design, image):
-            raise HTTPException(409, {'code':'pricing_required','message':'Snapshot dự toán hoặc yêu cầu báo giá thủ công chưa hợp lệ. Hãy kiểm tra lại ảnh và dữ liệu đã lưu.'})
+
+        if manual and (
+            design.pricing_snapshot is not None
+            or design.estimated_price_vnd is not None
+        ):
+            raise HTTPException(
+                409,
+                'Thiết kế đã có dự toán được lưu. Vui lòng sử dụng báo giá hiện tại.'
+            )
+
+        if not manual:
+            now = datetime.now(timezone.utc)
+            try:
+                saved = design.pricing_snapshot
+                saved_hash = (
+                    saved.get('preview_sha256') or saved.get('sha256')
+                    if saved else None
+                )
+                legacy = (
+                    saved
+                    if saved
+                    and saved.get('status') == 'estimated'
+                    and saved_hash == body.pricing_sha256
+                    and pricing.valid_snapshot(design, image, saved)
+                    else None
+                )
+                current = legacy or pricing.calculate(design, image, pricing.load_policy(now), now)
+            except (ValueError, KeyError, TypeError):
+                raise HTTPException(409, 'Pricing policy không đáp ứng giới hạn; cần kiểm tra thủ công.') from None
+            expected_hash = current.get('preview_sha256') or current.get('sha256')
+            if current.get('status') != 'estimated' or expected_hash != body.pricing_sha256:
+                raise HTTPException(409, {'code':'stale_pricing_preview','message':'Bản xem trước đã cũ hoặc chính sách/ảnh đã thay đổi. Hãy tính giá lại.'})
+            # Finalization happens inside this same transaction as submission.
+            design.pricing_snapshot = current
+            design.estimated_price_vnd = pricing.official_amount(current['total_vnd'])
+            design.priced_at = now
         now = datetime.now(timezone.utc)
         snapshot = dict(schema_version='atelier-submission-v1', revision=design.submission_revision+1,
             proposal=design.validated_proposal, proposal_sha256=design.proposal_sha256,
             requirements=design.requirements_snapshot, requirements_sha256=design.requirements_sha256,
             selected_generation_id=str(image.id), selected_image_sha256=image.image_sha256,
-            selected_image_version=image.version, pricing=design.pricing_snapshot, submitted_at=now.isoformat())
+            selected_image_version=image.version, pricing=design.pricing_snapshot, submitted_at=now.isoformat(), request_sha256=request_sha)
         if manual:
             snapshot.update(schema_version='atelier-submission-v2', submission_mode='manual_quote',
                 design_id=str(design.id), user_id=design.user_id, request_sha256=request_sha)
@@ -300,6 +336,10 @@ def decide(factory, actor, design_id, body):
             design.status,design.reviewed_by,design.reviewed_role = 'rejected',reviewer.id,'admin'
             design.reviewed_at,design.review_note = now,body.note
             db.flush()
+        from app.services.notifications import design_decision, quote_received
+        design_decision(db, design, body.decision)
+        if body.decision == 'approved':
+            quote_received(db, design)
         return receipt(design)
 
 

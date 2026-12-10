@@ -29,3 +29,4 @@ from .sepay_webhook import SepayWebhook
 from .atelier_quote_response import AtelierQuoteResponse
 
 from .loyalty import LoyaltyAccount, LoyaltyTransaction, LoyaltyTierMilestone, MarketingCampaign, CampaignRecipient
+from .notification import Notification

@@ -249,5 +249,11 @@ window.LUMIERE_API = {
   },
   deleteReview(id) {
     return this.request(`/reviews/${encodeURIComponent(id)}`, { method: "DELETE" });
-  }
+  },
+  notifications(page = 1, pageSize = 8, unreadOnly = false) {
+    return this.request(`/notifications?page=${page}&page_size=${pageSize}&unread_only=${unreadOnly}`);
+  },
+  unreadNotificationCount() { return this.request('/notifications/unread-count'); },
+  markNotificationRead(id) { return this.request(`/notifications/${encodeURIComponent(id)}/read`, {method: 'PATCH'}); },
+  markAllNotificationsRead() { return this.request('/notifications/read-all', {method: 'PATCH'}); }
 };

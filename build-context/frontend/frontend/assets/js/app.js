@@ -35,13 +35,19 @@ function toast(text) {
   toastTimer = setTimeout(() => el.classList.remove("visible"), 3200);
 }
 function updateCounters() {
-  const count = Object.values(state.cart).reduce((a, b) => a + b, 0);
-  const c = $("#cart-count");
-  c.textContent = count;
-  c.hidden = !count;
-  const w = $("#wishlist-count");
-  w.textContent = state.favorites.length;
-  w.hidden = !state.favorites.length;
+  const cart = $("#cart-count");
+
+  if (cart) {
+    cart.textContent = homeCart.total_quantity || 0;
+    cart.hidden = !homeCart.total_quantity;
+  }
+
+  const wishlist = $("#wishlist-count");
+
+  if (wishlist) {
+    wishlist.textContent = homeWishlist.size;
+    wishlist.hidden = !homeWishlist.size;
+  }
 }
 function filtered() {
   let items = products.filter(
@@ -233,11 +239,18 @@ let homeUser = null,
   homeWishlist = new Set();
 function updateCounters() {
   const cart = $("#cart-count");
-  cart.textContent = homeCart.total_quantity || 0;
-  cart.hidden = !homeCart.total_quantity;
+
+  if (cart) {
+    cart.textContent = homeCart.total_quantity || 0;
+    cart.hidden = !homeCart.total_quantity;
+  }
+
   const wishlist = $("#wishlist-count");
-  wishlist.textContent = homeWishlist.size;
-  wishlist.hidden = !homeWishlist.size;
+
+  if (wishlist) {
+    wishlist.textContent = homeWishlist.size;
+    wishlist.hidden = !homeWishlist.size;
+  }
 }
 async function addToCart(id, qty = 1) {
   if (!homeUser || homeUser.role !== "customer") {
@@ -385,13 +398,7 @@ $("#show-more").addEventListener("click", () => {
   state.expanded = !state.expanded;
   renderProducts();
 });
-$("#open-cart").addEventListener("click", () => {
-  location.href = "./pages/cart.html";
-});
 
-$("#open-wishlist").addEventListener("click", () => {
-  location.href = "./pages/wishlist.html";
-});
 $("#drawer-close").addEventListener("click", closeDrawer);
 $("#modal-close").addEventListener("click", closeModal);
 $("#overlay").addEventListener("click", () => {
@@ -412,20 +419,7 @@ $("#drawer-body").addEventListener("click", (e) => {
     window.location.href = "./pages/checkout.html";
   }
 });
-$("#menu-toggle").addEventListener("click", () => {
-  const nav = $("#main-nav");
-  nav.classList.toggle("open");
-  $("#menu-toggle").setAttribute(
-    "aria-expanded",
-    nav.classList.contains("open"),
-  );
-});
-$$(".main-nav a").forEach((el) =>
-  el.addEventListener("click", () => {
-    $("#main-nav").classList.remove("open");
-    $("#menu-toggle").setAttribute("aria-expanded", "false");
-  }),
-);
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeDrawer();

@@ -435,30 +435,42 @@
 
   ${nav("Về chúng tôi", "pages/about.html")}
   ${nav("Liên hệ", "pages/contact.html")}
-  <a href="${root}pages/design-atelier.html?atelier_new=1" data-atelier-nav hidden>Thiết kế riêng</a>
+  <a href="${root}pages/design-atelier.html?atelier_new=1" data-atelier-nav>Thiết kế riêng</a>
 `;
 
   const shopActions = `
   <div class="header-search-mount"></div>
 
   <a class="icon-btn"
-     href="${root}pages/wishlist.html"
-     title="Yêu thích"
-     aria-label="Yêu thích">
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M20.7 8.4c0 5-8.7 11-8.7 11s-8.7-6-8.7-11A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.7 2.1Z"/>
-    </svg>
-  </a>
+   id="open-wishlist"
+   href="${root}pages/wishlist.html"
+   title="Yêu thích"
+   aria-label="Yêu thích">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M20.7 8.4c0 5-8.7 11-8.7 11s-8.7-6-8.7-11A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.7 2.1Z"/>
+  </svg>
+  <span class="count-bubble" id="wishlist-count" hidden>0</span>
+</a>
 
   <a class="icon-btn"
-     href="${root}pages/cart.html"
-     title="Giỏ hàng"
-     aria-label="Giỏ hàng">
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 8h16l-1.3 12H5.3L4 8Z"/>
-      <path d="M8 9V6a4 4 0 0 1 8 0v3"/>
-    </svg>
-  </a>
+   id="open-cart"
+   href="${root}pages/cart.html"
+   title="Giỏ hàng"
+   aria-label="Giỏ hàng">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M4 8h16l-1.3 12H5.3L4 8Z"/>
+    <path d="M8 9V6a4 4 0 0 1 8 0v3"/>
+  </svg>
+  <span class="count-bubble" id="cart-count" hidden>0</span>
+</a>
+
+  <div class="notification-center" hidden>
+    <button class="icon-btn notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+      <span class="notification-badge" hidden></span>
+    </button>
+    <div class="notification-popover" hidden></div>
+  </div>
 `;
 
   shell.innerHTML = `
@@ -672,24 +684,67 @@
     }
   }
 
+  let headerBadgeRequest = 0;
+
+  async function refreshHeaderBadges() {
+    if (area !== "shop" || page === "home" || user?.role !== "customer") return;
+
+    const request = ++headerBadgeRequest;
+
+    const results = await Promise.allSettled([
+      LUMIERE_API.getCart(),
+      LUMIERE_API.wishlist(1, 100),
+    ]);
+
+    if (request !== headerBadgeRequest || user?.role !== "customer") return;
+
+    const setBadge = (id, value) => {
+      const badge = document.getElementById(id);
+
+      if (!badge || value == null) return;
+
+      const count = Number(value);
+
+      if (!Number.isFinite(count) || count < 0) return;
+
+      badge.textContent = String(count);
+      badge.hidden = count === 0;
+    };
+
+    if (results[0].status === "fulfilled") {
+      setBadge("cart-count", results[0].value.total_quantity);
+    }
+
+    if (results[1].status === "fulfilled") {
+      const data = results[1].value;
+      setBadge("wishlist-count", data.total ?? data.items.length);
+    }
+  }
+
   function showSignedInMenu() {
     if (user.role === "customer") {
       const atelierLink = shell.querySelector("[data-atelier-nav]");
       if (atelierLink) {
         atelierLink.hidden = false;
-        if (page === "design-atelier") atelierLink.setAttribute("aria-current", "page");
+        if (page === "design-atelier")
+          atelierLink.setAttribute("aria-current", "page");
       }
     }
     if (area === "shop" && user.role === "customer") {
-      const trigger = accountMenu.querySelector('summary');
-      trigger.classList.add('customer-account-trigger');
+      const trigger = accountMenu.querySelector("summary");
+      trigger.classList.add("customer-account-trigger");
       trigger.innerHTML = `<span class="customer-account-avatar">${accountIcon}</span>
         <span class="customer-account-identity"><strong class="customer-account-name"></strong><small class="customer-account-tier">Thành viên LUMIÈRE</small></span>
         <svg class="customer-account-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
-      trigger.querySelector('.customer-account-name').textContent = user.full_name || "Tài khoản";
-      new ResizeObserver(fitCustomerAccount).observe(shell.querySelector('.header-inner'));
+      trigger.querySelector(".customer-account-name").textContent =
+        user.full_name || "Tài khoản";
+      new ResizeObserver(fitCustomerAccount).observe(
+        shell.querySelector(".header-inner"),
+      );
       document.fonts.ready.then(fitCustomerAccount);
-      customerMembership().catch(() => { /* Keep the neutral Customer label on failure. */ });
+      customerMembership().catch(() => {
+        /* Keep the neutral Customer label on failure. */
+      });
     }
     const account = $("#account-nav");
 
@@ -701,8 +756,13 @@
       user.full_name || "Tài khoản";
 
     const identity = accountMenu.querySelector(".shell-account-name");
-    identity.href = root + (user.role === "admin" ? "pages/admin/dashboard.html" :
-      user.role === "staff" ? "pages/staff/orders.html" : "pages/account.html");
+    identity.href =
+      root +
+      (user.role === "admin"
+        ? "pages/admin/dashboard.html"
+        : user.role === "staff"
+          ? "pages/staff/orders.html"
+          : "pages/account.html");
 
     if (user.role === "admin" || user.role === "staff") {
       const isAdmin = user.role === "admin";
@@ -719,9 +779,248 @@
         ? " · Quản trị viên"
         : " · Nhân viên";
     }
+    if (user.role === "customer" && area === "shop") {
+      mountNotificationCenter();
+      refreshHeaderBadges();
+    }
   }
 
+function notificationTime(value) {
+  try {
+    return new Date(value).toLocaleString("vi-VN");
+  } catch {
+    return "";
+  }
+}
+
+function mountNotificationCenter() {
+  const host = shell.querySelector(".notification-center");
+
+  if (!host || host.dataset.mounted) return;
+
+  const trigger = host.querySelector(".notification-trigger");
+  const popover = host.querySelector(".notification-popover");
+  const badge = host.querySelector(".notification-badge");
+
+  if (!trigger || !popover || !badge) return;
+
+  host.hidden = false;
+  host.dataset.mounted = "true";
+
+  let loading = false;
+  let timer = null;
+  let retry = 0;
+  let stopped = false;
+
+  const updateBadge = async () => {
+    if (document.hidden || !user || stopped) return;
+
+    try {
+      const data = await LUMIERE_API.unreadNotificationCount();
+
+      if (stopped) return;
+
+      const count = Number(data.count || 0);
+
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.hidden = count === 0;
+
+      retry = 0;
+    } catch {
+      retry = Math.min(retry + 1, 5);
+    }
+  };
+
+  const renderItems = (data) => {
+    if (!data.items?.length) {
+      return `
+        <div class="notification-empty">
+          Bạn chưa có thông báo nào.
+        </div>
+      `;
+    }
+
+    return data.items
+      .map(
+        (item) => `
+      <button
+        type="button"
+        class="notification-item ${item.is_read ? "" : "is-unread"}"
+        data-notification-id="${esc(item.id)}"
+        data-reference-type="${esc(item.reference_type)}"
+        data-reference-id="${esc(item.reference_id)}"
+      >
+        <span class="notification-item-icon">
+          ${String(item.type).startsWith("order") ? "◇" : "✦"}
+        </span>
+
+        <span>
+          <strong>${esc(item.title)}</strong>
+          <small>${esc(item.message)}</small>
+          <time>${esc(notificationTime(item.created_at))}</time>
+        </span>
+      </button>
+    `,
+      )
+      .join("");
+  };
+
+  const load = async () => {
+    if (loading || stopped) return;
+
+    loading = true;
+
+    popover.innerHTML = `
+      <div class="notification-loading">
+        Đang tải thông báo…
+      </div>
+    `;
+
+    try {
+      const data = await LUMIERE_API.notifications(1, 8, false);
+
+      if (stopped) return;
+
+      popover.innerHTML = `
+        <div class="notification-head">
+          <strong>Thông báo</strong>
+          <button type="button" data-notification-read-all>
+            Đọc tất cả
+          </button>
+        </div>
+
+        ${renderItems(data)}
+      `;
+
+      updateBadge();
+    } catch (error) {
+      popover.innerHTML = `
+        <div class="notification-error">
+          ${esc(error.message)}
+          <button type="button" data-notification-retry>
+            Thử lại
+          </button>
+        </div>
+      `;
+    } finally {
+      loading = false;
+    }
+  };
+
+  const open = (value) => {
+    popover.hidden = !value;
+    trigger.setAttribute("aria-expanded", String(value));
+
+    if (value) load();
+  };
+
+  trigger.addEventListener("click", () => {
+    open(popover.hidden);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!host.contains(event.target)) {
+      open(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      open(false);
+    }
+  });
+
+  popover.addEventListener("click", async (event) => {
+    if (stopped) return;
+
+    try {
+      if (event.target.closest("[data-notification-retry]")) {
+        await load();
+        return;
+      }
+
+      if (event.target.closest("[data-notification-read-all]")) {
+        await LUMIERE_API.markAllNotificationsRead();
+        await load();
+        return;
+      }
+
+      const item = event.target.closest("[data-notification-id]");
+
+      if (!item) return;
+
+      await LUMIERE_API.markNotificationRead(item.dataset.notificationId);
+
+      updateBadge();
+
+      const type = item.dataset.referenceType;
+      const id = encodeURIComponent(item.dataset.referenceId);
+
+      if (type === "order") {
+        location.assign(root + `pages/order-detail.html?id=${id}`);
+      } else if (type === "design") {
+        location.assign(root + `pages/design-atelier.html?design_id=${id}`);
+      } else {
+        await load();
+      }
+    } catch (error) {
+      notify(error.message, true);
+    }
+  });
+
+  const poll = () => {
+    clearTimeout(timer);
+
+    if (!document.hidden && user && !stopped) {
+      updateBadge();
+
+      timer = setTimeout(poll, Math.min(15000 * 2 ** retry, 120000));
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearTimeout(timer);
+    } else if (!stopped) {
+      retry = 0;
+      poll();
+
+      if (!popover.hidden) load();
+    }
+  });
+
+  window.__LUMIERE_STOP_NOTIFICATIONS = () => {
+    stopped = true;
+    clearTimeout(timer);
+    host.hidden = true;
+    badge.hidden = true;
+    open(false);
+  };
+
+  poll();
+}
   const content = $("#page-content");
+  if (page === "home" && area === "shop") {
+    $("#nav-logout").onclick = logout;
+
+    (async () => {
+      try {
+        user = await LUMIERE_API.me();
+
+        if (user) {
+          if (user.role === "admin" || user.role === "staff") {
+            document.body.classList.add("management-preview");
+          }
+
+          showSignedInMenu();
+        }
+      } catch (error) {
+        console.warn("Không thể khởi tạo Header:", error);
+      }
+    })();
+
+    return;
+  }
 
   /* ========================================
    SHARED CUSTOMER BREADCRUMB
@@ -909,6 +1208,7 @@
     cartBusy = true;
     try {
       cartData = await LUMIERE_API.addCartItem(productId, amount);
+      refreshHeaderBadges();
       notify(
         "\u0110\u00e3 th\u00eam s\u1ea3n ph\u1ea9m v\u00e0o gi\u1ecf h\u00e0ng",
       );
@@ -965,6 +1265,7 @@
         cartData = await LUMIERE_API.updateCartItem(item.id, next);
       }
       reconcileSelection();
+      refreshHeaderBadges();
       notify("\u0110\u00e3 c\u1eadp nh\u1eadt gi\u1ecf h\u00e0ng");
     } catch (error) {
       notify(error.message, true);
@@ -1913,6 +2214,7 @@
       } finally {
         reconcileSelection();
         cartBusy = false;
+        refreshHeaderBadges();
         cartPage();
       }
     };
@@ -1920,7 +2222,7 @@
   function checkout() {
     const customDesign=new URLSearchParams(location.search).get('custom_design');
     if(customDesign){
-      import('./atelier-purchase.js?v=20261204p26').then(m=>m.mountCustomCheckout(content,customDesign)).catch(error=>{content.textContent=error.message;});
+      import('./atelier-purchase.js?v=20261210pricing5ui').then(m=>m.mountCustomCheckout(content,customDesign)).catch(error=>{content.textContent=error.message;});
       return;
     }
     if (!cartLines().length) {
@@ -2720,6 +3022,7 @@
             button.title = saved ? "Thêm vào yêu thích" : "Bỏ yêu thích";
           });
 
+        refreshHeaderBadges();
         notify(saved ? "Đã bỏ yêu thích" : "Đã thêm vào yêu thích");
 
         if (page === "wishlist") wishlist();
@@ -2937,7 +3240,7 @@
       else if (showDesigns && !designLoading) {
         designLoading = true;
         designs.textContent = 'Đang mở thiết kế cá nhân…';
-        import('./customer-designs.js?v=20261205p26brief').then(module => {
+import('./customer-designs.js?v=20261210pricing5ui').then(module => {
           if (!layout.isConnected) return;
           designModule = module.mountDesigns(designs, user.id);
           if (!designs.hidden) designModule.render();
@@ -3078,7 +3381,7 @@
   function checkout() {
     const customDesign=new URLSearchParams(location.search).get('custom_design');
     if(customDesign){
-      import('./atelier-purchase.js?v=20261204p26').then(m=>m.mountCustomCheckout(content,customDesign)).catch(error=>{content.textContent=error.message;});
+      import('./atelier-purchase.js?v=20261210pricing5ui').then(m=>m.mountCustomCheckout(content,customDesign)).catch(error=>{content.textContent=error.message;});
       return;
     }
     if (!checkoutIntent || (!directPurchase() && (!cartSelection.size || [...cartSelection].some(id =>
@@ -3468,6 +3771,7 @@
           ...(couponCode ? { coupon_code: couponCode } : {}),
         });
 
+        refreshHeaderBadges();
         sessionStorage.removeItem(checkoutKey());
         const purchasedIds = new Set(directPurchase() ? [] : expectedItems.map(i => i.id));
         cartData.items = cartData.items.filter(i => !purchasedIds.has(i.id));
@@ -4029,6 +4333,7 @@
   }
   async function logout() {
     try {
+      window.__LUMIERE_STOP_NOTIFICATIONS?.();
       await LUMIERE_API.logout();
       user = null;
       location.href = root + "pages/login.html";
@@ -4038,18 +4343,105 @@
   }
   function render() {
     if (page === "payment") return;
+
     if (page === "design-atelier") {
-      if (user?.role !== "customer") return;
       content.replaceChildren($("#atelier-layout").content.cloneNode(true));
-      content.querySelector("#atelier-form")?.addEventListener("submit", event => event.preventDefault());
+
+      content
+        .querySelector("#atelier-form")
+        ?.addEventListener("submit", (event) => event.preventDefault());
+
       $("#page-root").hidden = false;
-      import("./design-atelier.js?v=20261205p27autoflow")
-        .then(module => module.mountAtelier(content, {
-          renderProductCard: card,
-          customerId: user.id,
-          buyNow: productId => startCheckout({buy_now: {product_id: productId, quantity: 1}}),
-        }))
-        .catch(() => notify("Chưa tải được lựa chọn thiết kế. Vui lòng tải lại trang.", true));
+
+      if (user?.role !== "customer") {
+        const inspirationImage = content.querySelector(
+          ".atelier-inspiration img",
+        );
+
+        if (inspirationImage) {
+          inspirationImage.src =
+            root + "assets/images/atelier/atelier-ring.png";
+
+          inspirationImage.alt = "Nhẫn vàng đính đá tinh xảo LUMIÈRE";
+
+          inspirationImage.width = 1448;
+          inspirationImage.height = 1086;
+        }
+
+        const form = content.querySelector("#atelier-form");
+
+        const notice = document.createElement("div");
+
+        notice.className = "atelier-login-notice";
+
+        notice.innerHTML = `
+        <div class="atelier-login-icon">
+          <svg viewBox="0 0 24 24" fill="none"
+               stroke="currentColor"
+               stroke-width="1.6"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <rect x="5" y="10" width="14"
+                  height="11" rx="2"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+            <path d="M12 14v3"/>
+          </svg>
+        </div>
+
+        <div class="atelier-login-text">
+          <strong>
+            Vui lòng đăng nhập để bắt đầu thiết kế
+          </strong>
+          <p>
+            Đăng nhập để tạo nên món trang sức
+            mang dấu ấn của riêng bạn.
+          </p>
+        </div>
+
+        <a class="button button-dark atelier-login-button"
+           href="${root}pages/login.html">
+          Đăng nhập
+        </a>
+      `;
+
+        if (form) {
+          form.before(notice);
+        }
+
+        content
+          .querySelectorAll("input, select, textarea, button")
+          .forEach((element) => {
+            element.disabled = true;
+          });
+
+        content.classList.add("atelier-guest");
+
+        const note = content.querySelector("#atelier-form-note");
+
+        if (note) {
+          note.textContent = "Vui lòng đăng nhập để bắt đầu thiết kế.";
+        }
+
+        return;
+      }
+      import("./design-atelier.js?v=20261210pricing5ui")
+        .then((module) =>
+          module.mountAtelier(content, {
+            renderProductCard: card,
+            customerId: user.id,
+            buyNow: (productId) =>
+              startCheckout({
+                buy_now: { product_id: productId, quantity: 1 },
+              }),
+          }),
+        )
+        .catch(() =>
+          notify(
+            "Chưa tải được lựa chọn thiết kế. Vui lòng tải lại trang.",
+            true,
+          ),
+        );
       return;
     }
     if (page === "products") catalog();
@@ -4062,9 +4454,19 @@
     else if (page === "account") account();
     else if (["orders", "order-detail"].includes(page)) orders();
     else if (page === "wishlist") wishlist();
+    else if (page === "notifications") notificationsPage();
     else if (page.startsWith("admin-")) adminPage();
     else if (page.startsWith("staff-")) staffPage();
     else staticPage();
+  }
+  async function notificationsPage() {
+    if (user?.role !== 'customer') return;
+    content.innerHTML = '<section class="notification-history"><div class="page-heading"><div class="eyebrow">MY LUMIÈRE</div><h1>Lịch sử thông báo</h1></div><div class="notification-history-actions"><button class="button button-outline" id="notifications-read-all">Đánh dấu tất cả đã đọc</button></div><div id="notification-history-list" class="notification-history-list">Đang tải thông báo…</div><div id="notification-history-pager"></div></section>';
+    let pageNo = 1;
+    const loadPage = async () => { const list = $('#notification-history-list'), pager = $('#notification-history-pager'); try { const data = await LUMIERE_API.notifications(pageNo, 12); list.innerHTML = data.items.length ? data.items.map(n => `<article class="notification-history-item ${n.is_read ? '' : 'is-unread'}"><span class="notification-item-icon">${n.type.startsWith('order') ? '◌' : '✦'}</span><div><h3>${esc(n.title)}</h3><p>${esc(n.message)}</p><time>${esc(new Date(n.created_at).toLocaleString('vi-VN'))}</time></div></article>`).join('') : '<div class="empty-panel">Chưa có thông báo.</div>'; pager.innerHTML = data.total > data.page_size ? `<button class="button button-outline" ${pageNo <= 1 ? 'disabled' : ''} data-notification-page="prev">‹ Trước</button> <span>Trang ${data.page}</span> <button class="button button-outline" ${pageNo * data.page_size >= data.total ? 'disabled' : ''} data-notification-page="next">Sau ›</button>` : ''; } catch (e) { list.innerHTML = `<div class="empty-panel">${esc(e.message)} <button class="button button-outline" data-notification-page="retry">Thử lại</button></div>`; } };
+    $('#notifications-read-all').onclick = async () => { await LUMIERE_API.markAllNotificationsRead(); loadPage(); };
+    $('#notification-history-pager').onclick = e => { const action = e.target.closest('[data-notification-page]')?.dataset.notificationPage; if (action === 'prev') pageNo--; if (action === 'next') pageNo++; if (action) loadPage(); };
+    loadPage();
   }
   document.addEventListener("click", (e) => {
     const button = e.target.closest("button");
@@ -4088,13 +4490,27 @@
   $("#nav-logout").onclick = logout;
   (async () => {
     // Static pages such as policies own their content renderer and mount point.
-    if (!content) return;
-    content.innerHTML = page === "design-atelier" ? "" :
-      '<div class="empty-panel">Đang tải danh mục từ Business API…</div>';
+    if (!content) {
+      if (area === "shop") {
+        try {
+          user = await LUMIERE_API.me();
+          if (user) showSignedInMenu();
+        } catch {
+          // Guest or unavailable session.
+        }
+      }
+      return;
+    }
+    content.innerHTML =
+      page === "design-atelier"
+        ? ""
+        : '<div class="empty-panel">Đang tải danh mục từ Business API…</div>';
     const [productsResult, authResult] = await Promise.allSettled([
-      page === "design-atelier" ? Promise.resolve([]) : window.LUMIERE_LOAD_PRODUCTS
-        ? window.LUMIERE_LOAD_PRODUCTS()
-        : Promise.reject(Error("Thiếu products.js")),
+      page === "design-atelier"
+        ? Promise.resolve([])
+        : window.LUMIERE_LOAD_PRODUCTS
+          ? window.LUMIERE_LOAD_PRODUCTS()
+          : Promise.reject(Error("Thiếu products.js")),
       window.LUMIERE_API
         ? LUMIERE_API.me()
         : Promise.reject(Error("Thiếu api.js")),
@@ -4104,14 +4520,22 @@
       user = authResult.value;
       showSignedInMenu();
     }
+    if (page === "notifications" && user?.role !== "customer") {
+      location.replace(
+        root + (user ? "pages/products.html" : "pages/login.html"),
+      );
+      return;
+    }
 
     if (page === "design-atelier") {
-      // Use the shared session check; never reveal the layout before Customer authorization.
-      if (user?.role !== "customer") {
-        if (!applyRoleNavigation()) location.replace(root + "pages/login.html");
+      if (user && user.role !== "customer") {
+        if (!applyRoleNavigation()) {
+          location.replace(root + "pages/login.html");
+        }
         return;
       }
-      window.addEventListener("pageshow", event => {
+
+      window.addEventListener("pageshow", (event) => {
         if (event.persisted) location.reload();
       });
     }
@@ -4121,15 +4545,25 @@
         productsResult.reason?.message || "Không tải được dữ liệu sản phẩm.";
       console.error("LUMIERE products load failed:", productsResult.reason);
     }
-    if (user && (page === "cart" || (page === "checkout" && !new URLSearchParams(location.search).has("custom_design")))) {
+    if (
+      user &&
+      (page === "cart" ||
+        (page === "checkout" &&
+          !new URLSearchParams(location.search).has("custom_design")))
+    ) {
       try {
         cartData = await LUMIERE_API.getCart();
         loadSelection();
         if (page === "checkout") loadCheckoutIntent();
         if (page === "cart") {
           reconcileSelection();
-          try { cartShippingPolicy = validateShippingPolicy((await LUMIERE_API.paymentMethods()).shipping); }
-          catch { /* Checkout will confirm shipping on the server. */ }
+          try {
+            cartShippingPolicy = validateShippingPolicy(
+              (await LUMIERE_API.paymentMethods()).shipping,
+            );
+          } catch {
+            /* Checkout will confirm shipping on the server. */
+          }
         }
       } catch (error) {
         console.error("Không tải được giỏ hàng:", error);
@@ -4167,7 +4601,10 @@
     if (page.startsWith("admin-") || page.startsWith("staff-")) {
       try {
         await import(
-          new URL(root + "assets/js/backend-console.js?v=20261204p25", document.baseURI).href
+          new URL(
+            root + "assets/js/backend-console.js?v=20261204p25",
+            document.baseURI,
+          ).href
         );
       } catch (error) {
         content.innerHTML = `<div class="empty-panel">Không tải được giao diện nghiệp vụ: ${esc(error.message)}</div>`;

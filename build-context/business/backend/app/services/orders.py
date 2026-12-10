@@ -183,6 +183,8 @@ def change_status(db, admin_id, order_id, new_status, *, allow_staff=False):
             if new_status in {"packing", "shipping", "delivered"} and order.payment_method == "vnpay" and order.payment_status != "paid":
                 raise HTTPException(status_code=409, detail="Đơn VNPay chưa được xác nhận thanh toán")
             order.status = new_status
+            from app.services.notifications import order_status
+            order_status(db, order)
         from app.services.loyalty import reconcile_order
         from app.services.loyalty import release_order
         release_order(db, order)

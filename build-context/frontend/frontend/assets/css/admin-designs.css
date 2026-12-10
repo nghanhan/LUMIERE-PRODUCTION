@@ -198,3 +198,127 @@
 /* Match the specificity of the existing Admin console typography. */
 #page-root .admin-designs .atelier-detail.atelier-detail--admin .adt-titlebar h3 { font-size:30px; font-weight:500; line-height:1.35; }
 @media (max-width:760px) { #page-root .admin-designs .atelier-detail.atelier-detail--admin .adt-titlebar h3 { font-size:26px; } }
+
+/* =========================================
+   ADMIN ATELIER - REVIEW EXPERIENCE
+   ========================================= */
+.admin-designs .atelier-detail--admin { --adt-gold:#a18a51; --adt-soft:#f8f6f1; --adt-border:#e6e0d5; --adt-success:#526c4e; }
+.admin-designs .atelier-detail--admin .adt-overview { grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:32px; align-items:start; }
+.admin-designs .atelier-detail--admin .adt-summary { min-width:0; }
+.admin-designs .atelier-detail--admin .adt-facts.adt-admin-fact-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
+.admin-designs .atelier-detail--admin .adt-admin-fact { min-width:0; padding:12px 0; border-bottom:1px solid var(--adt-border); }
+.admin-designs .atelier-detail--admin .adt-admin-fact > dt { font-size:12px; font-weight:400; color:var(--muted); padding:0; border:0; margin:0 0 5px; }
+.admin-designs .atelier-detail--admin .adt-admin-fact > dd { margin:0; padding:0; border:0; font-size:14px; font-weight:500; color:var(--ink); overflow-wrap:anywhere; }
+.admin-designs .adt-admin-price-summary { display:grid; gap:18px; margin-top:24px; padding:24px; border:1px solid #e3dbca; border-radius:9px; background:var(--adt-soft); }
+.admin-designs .adt-admin-price-summary > div > span { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; }
+.admin-designs .adt-admin-budget > strong { display:block; font-size:20px; font-weight:500; color:var(--ink); }
+.admin-designs .adt-admin-estimate > strong { display:block; font-size:clamp(24px,3vw,34px); line-height:1.4; font-weight:600; color:var(--adt-gold); overflow-wrap:anywhere; }
+.admin-designs .adt-admin-budget-note { margin:0; padding-top:12px; border-top:1px solid #e3dbca; font-size:13px; line-height:1.7; color:var(--adt-success); }
+.admin-designs .adt-admin-budget-note.is-over-budget { color:#a35c45; }
+.admin-designs .atelier-detail--admin .adt-pane { padding:24px; margin:16px 0 24px; border:1px solid var(--adt-border); border-radius:8px; background:#fff; }
+.admin-designs .atelier-detail--admin .adt-pane[hidden] { display:none !important; }
+.admin-designs .adt-admin-price-breakdown { margin:10px 0 20px; }
+.admin-designs .adt-admin-price-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:20px; padding:14px 0; border-bottom:1px solid var(--adt-border); }
+.admin-designs .adt-admin-price-row > dt { color:var(--muted); font-size:13px; }
+.admin-designs .adt-admin-price-row > dd { margin:0; text-align:right; font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.admin-designs .adt-admin-price-row > dd > small { display:block; font-size:11px; color:var(--muted); font-weight:400; }
+.admin-designs .adt-admin-price-total { padding:20px 0 14px; }
+.admin-designs .adt-admin-price-total > dt { color:var(--ink); font-size:15px; font-weight:600; }
+.admin-designs .adt-admin-price-total > dd { color:var(--adt-gold); font-size:24px; font-weight:600; }
+.admin-designs .atelier-detail--admin .adt-management { margin-top:20px; padding:24px; background:var(--adt-soft); border:1px solid var(--adt-border); border-radius:9px; }
+.admin-designs .atelier-detail--admin .adt-admin-review-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.admin-designs .atelier-detail--admin .adt-approve-button { background:#292722; color:#fff; border-color:#292722; }
+.admin-designs .atelier-detail--admin .adt-reject-button { background:#fff; color:#a35c45; border-color:#d6b7ab; }
+.admin-designs .atelier-detail--admin .adt-technical { margin:24px 0 0; padding:18px; border:1px solid var(--adt-border); border-radius:8px; background:#fff; }
+.admin-designs .atelier-detail--admin .adt-technical > summary { font-weight:500; font-size:14px; cursor:pointer; }
+
+/* =========================================
+   AI ANALYTICS DASHBOARD
+   ========================================= */
+.admin-designs .ad-dashboard-heading { margin:24px 0 20px; }
+.admin-designs .ad-dashboard-heading h3 { font-size:21px; margin:0 0 6px; font-weight:500; }
+.admin-designs .ad-dashboard-heading p { font-size:13px; margin:0; color:var(--muted); line-height:1.7; }
+.admin-designs .ad-research .ad-performance-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.admin-designs .ad-performance-kpis .ad-kpi { padding:20px; background:#faf9f6; border-color:#e6e0d5; }
+.admin-designs .ad-performance-kpis .ad-kpi::before { content:''; display:block; width:28px; height:3px; margin-bottom:18px; background:var(--gold); border-radius:3px; }
+.admin-designs .ad-performance-kpis .ad-kpi strong { font-size:clamp(23px,2.3vw,31px); font-weight:600; line-height:1.4; font-variant-numeric:tabular-nums; }
+.admin-designs .ad-performance-charts { align-items:stretch; }
+.admin-designs .ad-chart-panel { min-width:0; }
+.admin-designs .ad-donut-layout { display:grid; grid-template-columns:minmax(110px,180px) minmax(0,1fr); gap:24px; align-items:center; padding:15px 0; }
+.admin-designs .ad-donut { position:relative; width:100%; max-width:180px; aspect-ratio:1; border-radius:50%; background:conic-gradient(#a18a51 0 var(--ad-donut-progress,0%),#e9e4db var(--ad-donut-progress,0%) 100%); }
+.admin-designs .ad-donut-center { position:absolute; inset:13%; border-radius:50%; background:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+.admin-designs .ad-donut-center strong { font-size:clamp(19px,2vw,28px); font-weight:600; color:var(--ink); }
+.admin-designs .ad-donut-center span { color:var(--muted); font-size:11px; margin-top:4px; }
+.admin-designs .ad-donut-legend { min-width:0; display:grid; gap:13px; }
+.admin-designs .ad-donut-legend-row { display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:9px; align-items:center; font-size:12px; }
+.admin-designs .ad-legend-dot { width:9px; height:9px; background:#d8d1c4; border-radius:50%; }
+.admin-designs .ad-legend-dot[data-status="succeeded"] { background:#a18a51; }
+.admin-designs .ad-metric-row { margin:17px 0; }
+.admin-designs .ad-metric-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:13px; }
+.admin-designs .ad-metric-values { display:flex; align-items:center; gap:12px; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.admin-designs .ad-metric-values small { color:var(--muted); font-size:11px; min-width:45px; text-align:right; }
+.admin-designs .ad-metric-row .ad-bar-track { height:9px; border-radius:6px; }
+.admin-designs .ad-metric-row .ad-bar { background:#a18a51; }
+.admin-designs .ad-similarity-overview > .ad-kpis { margin:8px 0 16px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.admin-designs .ad-similarity-overview .ad-kpi { background:#faf9f6; }
+.admin-designs .ad-similarity-overview .ad-kpi strong { font-size:24px; }
+.admin-designs .ad-technical-resources { margin-top:24px; padding:20px; background:#faf9f6; }
+.admin-designs .ad-technical-resources > summary { font-size:14px; font-weight:500; cursor:pointer; }
+.admin-designs .ad-technical-resources .ad-table-wrap { background:#fff; }
+
+/* =========================================
+   CUSTOMER FEEDBACK CARDS
+   ========================================= */
+.admin-designs .ad-rating-kpis .ad-kpi { background:#faf9f6; }
+.admin-designs .ad-rating-kpis .ad-kpi:first-child strong { color:#a18a51; }
+.admin-designs .ad-rating-summary-stars { color:#a18a51; letter-spacing:2px; font-size:19px; margin-top:10px; }
+.admin-designs .ad-rating-chart { padding:24px; }
+.admin-designs .ad-feedback-heading { display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; margin:32px 0 18px; }
+.admin-designs .ad-feedback-heading h3 { font-size:21px; margin:0 0 5px; }
+.admin-designs .ad-feedback-heading .ad-note { margin:0; }
+.admin-designs .ad-feedback-heading label { display:grid; gap:5px; font-size:12px; color:var(--muted); }
+.admin-designs .ad-feedback-heading select { min-height:40px; padding:8px 12px; border:1px solid var(--line); border-radius:5px; background:#fff; color:var(--ink); }
+.admin-designs .ad-feedback-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:16px; }
+.admin-designs .ad-feedback-card { min-width:0; padding:20px; background:#fff; border:1px solid #e6e0d5; border-radius:9px; }
+.admin-designs .ad-feedback-card-header { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.admin-designs .ad-feedback-avatar { flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; color:#a18a51; background:#f2ede3; border-radius:7px; font-size:25px; }
+.admin-designs .ad-feedback-info { flex:1; min-width:0; }
+.admin-designs .ad-feedback-info h4 { font-size:15px; font-weight:600; margin:0 0 4px; }
+.admin-designs .ad-feedback-info small { color:var(--muted); font-size:11px; line-height:1.5; }
+.admin-designs .ad-feedback-stars { color:#a18a51; font-size:17px; letter-spacing:1px; white-space:nowrap; }
+.admin-designs .ad-feedback-comment { font-size:14px; line-height:1.8; margin:20px 0; min-height:28px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-designs .ad-feedback-comment.is-empty-comment { color:var(--muted); font-style:italic; font-size:13px; }
+.admin-designs .ad-feedback-footer { display:flex; align-items:center; padding-top:12px; border-top:1px solid #eeeae2; }
+.admin-designs .ad-feedback-footer time { color:var(--muted); font-size:12px; }
+.admin-designs .ad-feedback-detail { margin-top:12px; font-size:12px; color:var(--muted); }
+.admin-designs .ad-feedback-detail summary { cursor:pointer; color:var(--ink); }
+.admin-designs .ad-feedback-detail small { display:block; margin-top:12px; }
+.admin-designs .ad-feedback-run { margin:6px 0 0; overflow-wrap:anywhere; font-size:11px; }
+.admin-designs .ad-feedback-empty { grid-column:1 / -1; padding:30px; text-align:center; color:var(--muted); }
+
+/* =========================================
+   ADMIN ATELIER RESPONSIVE
+   ========================================= */
+@media (max-width:1250px) {
+  .admin-designs .ad-research .ad-performance-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-designs .ad-feedback-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:1100px) {
+  .admin-designs .atelier-detail--admin .adt-overview { grid-template-columns:minmax(0,280px) minmax(0,1fr); gap:20px; }
+  .admin-designs .atelier-detail--admin .adt-admin-price-summary { padding:18px; }
+}
+@media (max-width:760px) {
+  .admin-designs .atelier-detail--admin .adt-overview { grid-template-columns:minmax(0,1fr); }
+  .admin-designs .atelier-detail--admin .adt-pane,
+  .admin-designs .atelier-detail--admin .adt-management { padding:18px 14px; }
+  .admin-designs .ad-similarity-overview > .ad-kpis { grid-template-columns:minmax(0,1fr); }
+  .admin-designs .ad-feedback-card { padding:16px; }
+}
+@media (max-width:480px) {
+  .admin-designs .ad-donut-layout { grid-template-columns:minmax(0,1fr); justify-items:center; }
+  .admin-designs .ad-donut-legend { width:100%; }
+  .admin-designs .adt-admin-price-row { gap:10px; }
+  .admin-designs .adt-admin-price-total > dd { font-size:18px; }
+  .admin-designs .adt-admin-review-actions > button { width:100%; }
+  .admin-designs .ad-feedback-stars { font-size:15px; }
+}

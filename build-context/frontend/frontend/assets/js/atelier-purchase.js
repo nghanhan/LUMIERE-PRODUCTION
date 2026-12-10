@@ -1,6 +1,6 @@
 export async function mountCustomCheckout(root,id){
-  const {request,money}=await import('./atelier-management.js?v=20261205p26brief');
-  const {brief}=await import('./atelier-order-detail.js?v=20261204p25');
+  const { request, money } =
+    await import("./atelier-management.js?v=20261210pricing5ui");  const {brief}=await import('./atelier-order-detail.js?v=20261204p25');
   const controller=new AbortController();window.addEventListener('pagehide',()=>controller.abort(),{once:true});
   root.replaceChildren();
   const message=document.createElement('p');message.setAttribute('role','status');root.append(message);

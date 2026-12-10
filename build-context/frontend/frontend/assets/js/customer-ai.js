@@ -10,15 +10,17 @@
     button.hidden = true;
   });
 
-  // Chỉ khởi tạo chatbot khi đã đăng nhập tài khoản khách hàng.
+  // Hiển thị chatbot cho khách vãng lai và khách hàng.
   let widgetOwnerId = null;
+
   try {
     const currentUser = await window.LUMIERE_API.me();
 
-    if (!currentUser || currentUser.role !== "customer") return;
-    widgetOwnerId = currentUser.id;
+    if (currentUser && currentUser.role !== "customer") return;
+
+    widgetOwnerId = currentUser?.id ?? null;
   } catch {
-    return;
+    widgetOwnerId = null;
   }
 
   if (document.getElementById("lumiere-ai-widget")) return;
@@ -33,8 +35,21 @@
   const root = document.createElement("div");
   root.id = "lumiere-ai-widget";
   root.innerHTML = `
-    <button type="button" class="lai-launch" aria-label="Mở trợ lý tư vấn trang sức" aria-expanded="false" aria-controls="lai-dialog"><span aria-hidden="true">✧</span> Tư vấn AI</button>
-    <section id="lai-dialog" class="lai-dialog" role="dialog" aria-modal="false" aria-label="Trợ lý tư vấn LUMIÈRE" hidden>
+<button type="button" class="lai-launch" aria-label="Mở trợ lý tư vấn trang sức" aria-expanded="false" aria-controls="lai-dialog">
+  <span class="lumi-chat-label">Chat với Lumi</span>
+  <span class="lumi-chat-icon" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none">
+      <path d="M16 4C9 4 4 9 4 15.5c0 4 2 7 5 9L7 29l7-3.3C22 27 28 22 28 15.5 28 9 23 4 16 4Z"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"/>
+      <circle cx="11" cy="15.5" r="1.5" fill="currentColor"/>
+      <circle cx="16" cy="15.5" r="1.5" fill="currentColor"/>
+      <circle cx="21" cy="15.5" r="1.5" fill="currentColor"/>
+    </svg>
+  </span>
+</button>
+  <section id="lai-dialog" class="lai-dialog" role="dialog" aria-modal="false" aria-label="Trợ lý tư vấn LUMIÈRE" hidden>
       <header class="lai-head"><div><strong>✧ Trợ lý LUMIÈRE</strong><small>Tư vấn trang sức cá nhân hóa</small></div><button class="lai-close" type="button" aria-label="Đóng trò chuyện">×</button></header>
       <div class="lai-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="lai-msg lai-bot">Xin chào! Rất vui được đồng hành cùng bạn.
 
@@ -404,39 +419,64 @@ Bạn đang tìm một món trang sức cho bản thân hay một món quà dàn
       "lai-bot lai-loading",
     );
     try {
-      let current;
+      let current = null;
+
       try {
         current = await window.LUMIERE_API.me();
       } catch (error) {
+        if (widgetOwnerId !== null) {
+          conversationId = null;
+          atelierConversationId = null;
+          messages.replaceChildren();
+          throw error;
+        }
+      }
+
+      if (
+        (current && current.role !== "customer") ||
+        (current?.id ?? null) !== widgetOwnerId
+      ) {
         conversationId = null;
         atelierConversationId = null;
         messages.replaceChildren();
-        throw error;
+
+        throw new Error("Phiên tài khoản đã thay đổi. Vui lòng tải lại trang.");
       }
-      if (current?.role !== "customer" || current.id !== widgetOwnerId) {
-        conversationId = null;
-        atelierConversationId = null;
-        messages.replaceChildren();
-        widgetOwnerId = current?.id;
-        throw Error(
-          "Phiên tài khoản đã thay đổi. Vui lòng mở lại cuộc trò chuyện.",
-        );
-      }
-      const personal = await window.LUMIERE_API.request(
-        "/customer/ai/atelier/query",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            query,
-            conversation_id: atelierConversationId,
-          }),
-        },
-      );
-      atelierConversationId = personal.conversation_id || null;
-      if (personal.handled) {
+      if (
+        !current &&
+        /đơn hàng của tôi|đơn hàng của mình|đơn hàng của tớ|thiết kế của tôi|thiết kế của mình|tài khoản của tôi|lịch sử mua hàng|kiểm tra đơn hàng|tra cứu đơn hàng/i.test(
+          query,
+        )
+      ) {
         loading.remove();
-        atelierOrderMessage(personal.answer);
+
+        message(
+          "Bạn vui lòng đăng nhập tài khoản LUMIÈRE để tra cứu thông tin đơn hàng và thiết kế cá nhân nhé!",
+          "lai-bot",
+        );
+
         return;
+      }
+
+      if (current?.role === "customer") {
+        const personal = await window.LUMIERE_API.request(
+          "/customer/ai/atelier/query",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              query,
+              conversation_id: atelierConversationId,
+            }),
+          },
+        );
+
+        atelierConversationId = personal.conversation_id || null;
+
+        if (personal.handled) {
+          loading.remove();
+          atelierOrderMessage(personal.answer);
+          return;
+        }
       }
       if (!API)
         throw new Error("AI Service chưa được cấu hình trên môi trường này.");

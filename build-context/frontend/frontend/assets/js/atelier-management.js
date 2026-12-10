@@ -225,17 +225,140 @@ function arrangeDetail(root,data,admin) {
   const titlebar=text(header,'div','','adt-titlebar');titlebar.append(title,badge);badge.dataset.status=d.status||'';
   const overview=text(root,'div','','adt-overview');
   const gallery=root.querySelector('.design-visual');if(gallery)overview.append(gallery);
-  const summary=text(overview,'section','','adt-summary');text(summary,'h4','Thông tin tổng quan');
+  const summary=text(overview,'section','','adt-summary');
+
+  text(
+    summary,
+    'h4',
+    admin ? 'Thông tin thiết kế' : 'Thông tin tổng quan'
+  );
   const facts=text(summary,'dl','','adt-facts'),briefList=originals.find(el=>el.matches('dl.design-specs')&&!el.hasAttribute('data-detail-pricing'));
   const pairs=new Map();if(briefList)for(const dt of briefList.querySelectorAll('dt'))pairs.set(dt.textContent,dt.nextElementSibling?.textContent);
   const category=p.category_id==null?null:mappedField('category',p.category_id)?.value;
-  for(const [label,value] of [['Loại trang sức',pairs.get('Loại trang sức')||category],['Chất liệu',pairs.get('Chất liệu')],['Phong cách',pairs.get('Phong cách')||p.visual_style?.text],['Chủ đề',pairs.get('Chủ đề')],['Ngân sách ban đầu',pairs.get('Ngân sách ban đầu')],['Giá dự kiến',money(d.estimated_price_vnd)],['Giá chính thức',money(d.confirmed_price_vnd)]]){text(facts,'dt',label);text(facts,'dd',value!=null&&typeof value==='object'?(admin?detailValue:customerValue)(value):value||'Chưa có thông tin');}
+  const originalFacts = [
+    ['Loại trang sức', pairs.get('Loại trang sức') || category],
+    ['Chất liệu', pairs.get('Chất liệu')],
+    ['Phong cách', pairs.get('Phong cách') || p.visual_style?.text],
+    ['Chủ đề', pairs.get('Chủ đề')],
+    ['Ngân sách ban đầu', pairs.get('Ngân sách ban đầu')],
+    ['Giá dự kiến', money(d.estimated_price_vnd)],
+    ['Giá chính thức', money(d.confirmed_price_vnd)]
+  ];
+
+  if (admin) {
+    const adminFacts = [
+      ['Loại trang sức', pairs.get('Loại trang sức') || category],
+      ['Chất liệu', pairs.get('Chất liệu')],
+      ['Đá quý', pairs.get('Đá quý') || pairs.get('Đá')],
+      ['Phong cách', pairs.get('Phong cách')],
+      ['Mặt dây', pairs.get('Mặt dây')],
+      ['Chủ đề', pairs.get('Chủ đề')]
+    ];
+
+    facts.classList.add('adt-admin-fact-grid');
+
+    for (const [label, value] of adminFacts) {
+      if (value == null || value === '') continue;
+
+      const item = text(
+        facts,
+        'div',
+        '',
+        'adt-admin-fact'
+      );
+
+      text(item, 'dt', label);
+      text(item, 'dd', detailValue(value));
+    }
+
+    const pricing = text(
+      summary,
+      'section',
+      '',
+      'adt-admin-price-summary'
+    );
+
+    const budget = d.requirements?.intent?.form?.budget;
+    const amount = d.confirmed_price_vnd ?? d.estimated_price_vnd;
+
+    const budgetBox = text(
+      pricing,
+      'div',
+      '',
+      'adt-admin-budget'
+    );
+
+    text(budgetBox, 'span', 'Ngân sách khách hàng');
+    text(
+      budgetBox,
+      'strong',
+      pairs.get('Ngân sách ban đầu') || 'Chưa xác định'
+    );
+
+    const priceBox = text(
+      pricing,
+      'div',
+      '',
+      'adt-admin-estimate'
+    );
+
+    text(
+      priceBox,
+      'span',
+      d.confirmed_price_vnd != null
+        ? 'Giá chính thức'
+        : 'Giá chế tác dự kiến'
+    );
+    text(priceBox, 'strong', money(amount));
+
+    const budgetString = String(budget ?? '').trim();
+    const priceString = String(amount ?? '').trim();
+
+    if (/^\d+(?:\.0+)?$/.test(budgetString) && /^\d+(?:\.0+)?$/.test(priceString)) {
+      const budgetValue = BigInt(budgetString.split('.')[0]);
+      const priceValue = BigInt(priceString.split('.')[0]);
+
+      if (budgetValue > 0n) {
+        const difference = budgetValue - priceValue;
+        const comparison = text(
+          pricing,
+          'p',
+          difference > 0n
+            ? `Trong ngân sách · Còn ${money(difference)}`
+            : difference === 0n
+              ? 'Đúng ngân sách mong muốn'
+              : `Vượt ngân sách ${money(-difference)}`,
+          'adt-admin-budget-note'
+        );
+
+        comparison.classList.toggle('is-over-budget', difference < 0n);
+      }
+    }
+  } else {
+    for (const [label, value] of originalFacts) {
+      text(facts, 'dt', label);
+      text(
+        facts,
+        'dd',
+        value != null && typeof value === 'object'
+          ? customerValue(value)
+          : value || 'Chưa có thông tin'
+      );
+    }
+  }
   if(!admin){
     const purchase=[...content.querySelectorAll('[data-customer-purchase-action]')];
     if(purchase.length)text(summary,'div','','design-actions').append(...purchase);
   }
   badge.textContent=ownInformation(STATES,d.status)||'Chưa xác định trạng thái';
-  text(summary,'p',ownInformation(STATES,d.status)||'Chưa xác định trạng thái','adt-status-note');
+  if (!admin) {
+    text(
+      summary,
+      'p',
+      ownInformation(STATES,d.status) || 'Chưa xác định trạng thái',
+      'adt-status-note'
+    );
+  }
   const tabs=text(root,'div','','adt-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Nội dung thiết kế');
   const uid='detail-'+(++detailSequence),panes={};
   for(const [key,label] of [['specs','Thông số'],['idea','Ý tưởng thiết kế'],['quote','Báo giá']]){
@@ -251,17 +374,57 @@ function arrangeDetail(root,data,admin) {
   if(p.specifications)json(panes.specs,'Thông số đã lưu đầy đủ',p.specifications);
   if(p.material||p.gemstone)json(panes.specs,'Chi tiết chất liệu và đá đã lưu',{material:p.material,gemstone:p.gemstone});
   text(panes.idea,'h4','Ý tưởng thiết kế');text(panes.quote,'h4','Thông tin báo giá');
-  const technical=text(root,'section','','adt-technical');if(admin)text(technical,'h4','Thông tin kỹ thuật');
+  const technical = text(
+    root,
+    admin ? 'details' : 'section',
+    '',
+    'adt-technical'
+  );
+
+  if (admin) {
+    text(
+      technical,
+      'summary',
+      'Thông tin kỹ thuật và lịch sử xét duyệt'
+    );
+
+    technical.open = false;
+  }
   const management=text(root,'section','','adt-management');text(management,'h4',admin?'Báo giá và phê duyệt':'Quản lý thiết kế');
   const actions=content.querySelector('.design-actions'),message=content.querySelector('.design-feedback'),form=content.querySelector('.ad-review');
   if(form)management.append(form);
   if(message)management.append(message);
-  if(actions)management.append(actions);
+  if(actions) {
+    management.append(actions);
+
+    if (admin) {
+      actions.classList.add('adt-admin-review-actions');
+
+      for (const button of actions.querySelectorAll('button')) {
+        const label = button.textContent.trim();
+
+        if (label === 'Phê duyệt và xác nhận giá') {
+          button.classList.add('adt-approve-button');
+        } else if (label === 'Từ chối') {
+          button.classList.add('adt-reject-button');
+        }
+      }
+    }
+  }
   let ideas=0,tech=0;
   for(const node of originals){
     if(node.hasAttribute('data-customer-purchase-action'))continue;
     if([title,badge,briefList,actions,message,form].includes(node))continue;
     if(node.matches('a.button')){actions.append(node);continue;}
+    if (
+      admin &&
+      node.matches('.design-price') &&
+      d.confirmed_price_vnd == null &&
+      d.pricing_snapshot?.status === 'estimated'
+    ) {
+      node.remove();
+      continue;
+    }
     if(node.matches('[data-detail-idea]')){panes.idea.append(node);ideas++;continue;}
     if(node.matches('details')){technical.append(node);tech++;continue;}
     panes.quote.append(node);
@@ -282,7 +445,15 @@ function arrangeDetail(root,data,admin) {
   if(!ideas)text(panes.idea,'p','Chưa có ý tưởng thiết kế đã hoàn thành.');
   technical.hidden=!tech;
   // Keep the original host attached: quote-response dialogs close over it.
-  management.append(content);readableDetails(root,d,admin,briefList);select('specs');
+  management.append(content);
+
+  readableDetails(root,d,admin,briefList);
+
+  if (admin && technical.isConnected) {
+    management.after(technical);
+  }
+
+  select('specs');
 }
 export function mountDetail(root,data,{admin=false,reload=()=>{},compact=false}={}) {
   const d=data.design,urls=new Set(),controller=new AbortController();let disposed=false,busy=false;
@@ -292,15 +463,210 @@ export function mountDetail(root,data,{admin=false,reload=()=>{},compact=false}=
   root.replaceChildren();const content=text(root,'div','','design-information');
   text(content,'h3',d.proposal?.design_name||'Thiết kế cá nhân');text(content,'p',STATES[d.status]||d.status,'design-state');
   text(content,'p',`Giá dự kiến: ${money(d.estimated_price_vnd)} · Giá chính thức: ${money(d.confirmed_price_vnd)}`,'design-price');
-  const estimate=d.pricing_snapshot;
+  let estimate=d.pricing_snapshot;
+  let preview=null;
+  function clearCompactPricing() {
+    content.querySelector('[data-pricing-preview]')?.remove();
+
+    content
+      .querySelector('[data-atelier-budget-comparison]')
+      ?.remove();
+  }
+
+  function renderCompactPricing(snapshot) {
+    clearCompactPricing();
+
+    if (
+      !snapshot ||
+      snapshot.status !== 'estimated' ||
+      snapshot.total_vnd == null
+    ) return;
+
+    const list = document.createElement('dl');
+
+    list.className = 'atelier-pricing-breakdown';
+    list.dataset.pricingPreview = 'true';
+
+    const labels = {
+      base: 'Giá trang sức cơ sở',
+      gemstone: 'Phụ phí đá quý',
+      style: 'Phụ phí kiểu dáng',
+      dimension: 'Phụ phí kích thước',
+      customization: 'Phụ phí tùy chỉnh',
+      fabrication: 'Phí chế tác riêng'
+    };
+
+    for (const line of snapshot.components || []) {
+      const row = text(list, 'div', '', 'atelier-pricing-row');
+      text(row, 'dt', labels[line.group] || line.label);
+      text(row, 'dd', money(line.amount_vnd));
+    }
+
+    const total = text(
+      list,
+      'div',
+      '',
+      'atelier-pricing-row atelier-pricing-total'
+    );
+    text(total, 'dt', 'Tổng giá dự kiến');
+    text(total, 'dd', money(snapshot.total_vnd));
+
+    const actionNode = content.querySelector(
+      '.atelier-quote-actions, .design-actions'
+    );
+
+    if (actionNode) actionNode.before(list);
+    else content.append(list);
+
+    const budget = d.requirements?.intent?.form?.budget;
+    const normalizedBudget = String(budget ?? '')
+      .trim()
+      .replace(/[.,\s]/g, '');
+    const normalizedTotal = String(snapshot.total_vnd);
+
+    if (/^\d+$/.test(normalizedBudget) && /^\d+(?:\.0+)?$/.test(normalizedTotal)) {
+      const budgetValue = BigInt(normalizedBudget);
+      if (budgetValue > 0n) {
+        const totalValue = BigInt(normalizedTotal.split('.')[0]);
+        const difference = budgetValue - totalValue;
+        const comparison = document.createElement('p');
+        comparison.className = 'atelier-budget-comparison';
+        comparison.dataset.atelierBudgetComparison = '';
+        if (difference > 0n) {
+          comparison.textContent = `Thấp hơn ngân sách ${money(difference)}.`;
+        } else if (difference === 0n) {
+          comparison.textContent = 'Đúng với ngân sách mong muốn.';
+        } else {
+          comparison.classList.add('is-over-budget');
+          comparison.textContent = `Vượt ngân sách ${money(-difference)}.`;
+        }
+        list.after(comparison);
+      }
+    }
+  }
+
+  function renderEstimate(snapshot){
+    if(!snapshot)return;
+    const priceNode=content.querySelector('.design-price');
+    if(priceNode)priceNode.textContent=snapshot.total_vnd?`Giá dự kiến: ${money(snapshot.total_vnd)} · Giá chính thức: Chưa xác định`:(snapshot.manual_message||'Thiết kế cần được báo giá thủ công.');
+    const summary=root.closest('#atelier-panel-exclusive')?.querySelector('[data-atelier-price]');
+    if(summary){summary.querySelector('strong').textContent=snapshot.total_vnd?money(snapshot.total_vnd):'Chưa có báo giá';summary.querySelector('small').textContent=snapshot.total_vnd?'Giá dự kiến. Giá chính thức sẽ được LUMIÈRE xác nhận sau khi duyệt thiết kế.':(snapshot.manual_message||'Cần báo giá thủ công.');}
+    if (compact) {
+      renderCompactPricing(snapshot);
+      return;
+    }
+
+    let list=content.querySelector('[data-pricing-preview]');
+    if(list)list.remove();
+    if(snapshot.status!=='estimated')return;
+    list=document.createElement('dl');list.className='design-specs';list.dataset.pricingPreview='true';
+    const labels={base:'Giá trang sức cơ sở',gemstone:'Phụ phí đá quý',style:'Phụ phí kiểu dáng',dimension:'Phụ phí kích thước',customization:'Phụ phí tùy chỉnh',fabrication:'Phí chế tác riêng'};
+    for(const line of snapshot.components||[]){text(list,'dt',labels[line.group]||line.label);text(list,'dd',money(line.amount_vnd));}
+    const total=text(list,'div','');total.className='atelier-pricing-total';text(total,'dt','Tổng giá dự kiến');text(total,'dd',money(snapshot.total_vnd));
+    const budget=d.requirements?.intent?.form?.budget;
+    const budgetDigits=String(budget||'').replace(/[^0-9]/g,'');
+    if(budgetDigits&&/^\d+$/.test(budgetDigits)){
+      const compare=BigInt(snapshot.total_vnd)-BigInt(budgetDigits);
+      text(list,'p',compare<=0n?`Trong ngân sách khách hàng (${money(budgetDigits)}).`:`Vượt ngân sách khách hàng ${money(compare)} (ngân sách ${money(budgetDigits)}).`,'atelier-budget-comparison');
+    }
+    const messageNode=content.querySelector('.design-feedback');
+    if(messageNode)messageNode.before(list);else content.append(list);
+  }
   if(d.confirmed_price_vnd!=null){
     text(content,'p','Báo giá chính thức đã được LUMIÈRE xác nhận. Vui lòng xem ảnh đã chọn và ghi chú trước khi phản hồi.');
+  }else if(compact && estimate) {
+    if (estimate.status === 'estimated') {
+      renderCompactPricing(estimate);
+    } else {
+      text(content,'p',estimate.manual_message||'LUMIÈRE sẽ báo giá chính thức sau khi xem yêu cầu thiết kế của bạn.');
+    }
   }else if(estimate) {
-    const lines=text(content,'dl','','design-specs');if(detailPage)lines.setAttribute('data-detail-pricing','');
-    for(const line of estimate.components||[]){text(lines,'dt',line.label);text(lines,'dd',`${line.quantity} ${line.unit} × ${money(line.unit_price_vnd)} = ${money(line.amount_vnd)}`);}
-    text(content,'p',estimate.status==='estimated'?'Giá dự kiến để tham khảo. LUMIÈRE sẽ xác nhận báo giá chính thức sau khi duyệt.':'LUMIÈRE sẽ báo giá chính thức sau khi xem yêu cầu thiết kế của bạn.');
-    if(admin)json(content,'Cơ sở và snapshot dự toán',estimate);
-  }else text(content,'p','Hãy chọn ảnh thiết kế và gửi yêu cầu để LUMIÈRE tư vấn báo giá.');
+    if (admin && detailPage && estimate.status === 'estimated') {
+      const lines = text(
+        content,
+        'dl',
+        '',
+        'adt-admin-price-breakdown'
+      );
+
+      lines.setAttribute('data-detail-pricing','');
+
+      const labels = {
+        base: 'Giá trang sức cơ sở',
+        gemstone: 'Phụ phí đá quý',
+        style: 'Phụ phí kiểu dáng',
+        dimension: 'Phụ phí kích thước',
+        customization: 'Phụ phí tùy chỉnh',
+        fabrication: 'Phí chế tác riêng'
+      };
+
+      for (const line of estimate.components || []) {
+        const row = text(
+          lines,
+          'div',
+          '',
+          'adt-admin-price-row'
+        );
+
+        text(row, 'dt', labels[line.group] || line.label);
+
+        const value = text(row, 'dd', money(line.amount_vnd));
+
+        if (
+          !Object.hasOwn(labels,line.group) &&
+          line.quantity != null &&
+          line.unit_price_vnd != null
+        ) {
+          text(
+            value,
+            'small',
+            `${line.quantity} ${line.unit || ''} × ${money(line.unit_price_vnd)}`
+          );
+        }
+      }
+
+      const total = text(
+        lines,
+        'div',
+        '',
+        'adt-admin-price-row adt-admin-price-total'
+      );
+
+      text(total,'dt','Tổng giá dự kiến');
+      text(total,'dd',money(estimate.total_vnd ?? d.estimated_price_vnd));
+    } else {
+      const lines=text(content,'dl','','design-specs');
+
+      if(detailPage)
+        lines.setAttribute('data-detail-pricing','');
+
+      for(const line of estimate.components||[]){
+        text(lines,'dt',line.label);
+        text(
+          lines,
+          'dd',
+          `${line.quantity} ${line.unit} × ${money(line.unit_price_vnd)} = ${money(line.amount_vnd)}`
+        );
+      }
+    }
+
+    text(
+      content,
+      'p',
+      estimate.status==='estimated'
+        ? 'Giá dự kiến để tham khảo. LUMIÈRE sẽ xác nhận báo giá chính thức sau khi duyệt.'
+        : 'LUMIÈRE sẽ báo giá chính thức sau khi xem yêu cầu thiết kế của bạn.'
+    );
+
+    if(admin)
+      json(content,'Cơ sở và snapshot dự toán',estimate);
+  }else if (!compact || !d.selected_generation_id) {
+    text(
+      content,
+      'p',
+      'Hãy chọn ảnh thiết kế và gửi yêu cầu để LUMIÈRE tư vấn báo giá.'
+    );
+  }
   if(d.review_note)text(content,'p',`${d.status==='rejected'?'Lý do từ chối':'Ghi chú duyệt'}: ${d.review_note}`,'design-review-note');
   if(d.status==='rejected')text(content,'p','Gửi lại giữ nguyên proposal, ảnh và dự toán. Để thay đổi ý tưởng, hãy tạo thiết kế mới.');
   if(!compact) {
@@ -342,10 +708,97 @@ export function mountDetail(root,data,{admin=false,reload=()=>{},compact=false}=
   const message=text(content,'p','','design-feedback');message.setAttribute('role','status');
   const actions=text(content,'div','','design-actions');
   function button(label,disabled,action,target=actions) {
-    const b=text(target,'button',label,'button button-outline');b.type='button';b.disabled=disabled;controls.push([b,disabled]);
-    b.onclick=async()=>{if(busy||disposed)return;busy=true;controls.forEach(([x])=>x.disabled=true);root.setAttribute('aria-busy','true');
-      try{await action();}catch(error){if(!disposed)message.textContent=error.message;}
-      finally{busy=false;if(!disposed){root.setAttribute('aria-busy','false');controls.forEach(([x,off])=>x.disabled=off);}}};return b;
+    const b = text(
+      target,
+      'button',
+      label,
+      'button button-outline'
+    );
+
+    b.type = 'button';
+    b.disabled = disabled;
+
+    controls.push([b, disabled]);
+
+    const isPricingAction = label.includes('Tính giá');
+    const isSubmitAction = label.includes('Gửi');
+
+    b.onclick = async () => {
+      if (busy || disposed) return;
+
+      busy = true;
+
+      controls.forEach(([x]) => {
+        x.disabled = true;
+      });
+
+      const previousMinWidth = b.style.minWidth;
+      const previousMinHeight = b.style.minHeight;
+
+      const useSpinner =
+        compact && (isPricingAction || isSubmitAction);
+
+      const loadingLabel = isPricingAction
+        ? 'Đang tính giá...'
+        : 'Đang gửi duyệt...';
+
+      if (useSpinner) {
+        const rect = b.getBoundingClientRect();
+
+        b.style.minWidth = `${rect.width}px`;
+        b.style.minHeight = `${rect.height}px`;
+
+        b.classList.add('is-pricing-loading');
+        b.setAttribute('aria-busy', 'true');
+
+        const spinner = document.createElement('span');
+
+        spinner.className = 'atelier-action-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+
+        b.replaceChildren(
+          spinner,
+          document.createTextNode(loadingLabel)
+        );
+      } else if (isPricingAction || isSubmitAction) {
+        b.textContent = loadingLabel;
+      }
+
+      root.setAttribute('aria-busy', 'true');
+
+      try {
+        await action();
+      } catch (error) {
+        if (!disposed) {
+          message.textContent = error.message;
+        }
+      } finally {
+        busy = false;
+
+        if (!disposed) {
+          root.setAttribute('aria-busy', 'false');
+
+          b.classList.remove('is-pricing-loading');
+          b.removeAttribute('aria-busy');
+
+          b.style.minWidth = previousMinWidth;
+          b.style.minHeight = previousMinHeight;
+
+          b.textContent =
+            compact &&
+            isSubmitAction &&
+            d.status === 'submitted'
+              ? 'Đã gửi duyệt'
+              : label;
+
+          controls.forEach(([x, off]) => {
+            x.disabled = off;
+          });
+        }
+      }
+    };
+
+    return b;
   }
   const prefix=`/atelier/v1/designs/${encodeURIComponent(d.id)}`;
   const response=d.custom_order?.customer_response;
@@ -405,16 +858,118 @@ export function mountDetail(root,data,{admin=false,reload=()=>{},compact=false}=
     if(d.custom_order?.eligible&&(!customerDetail||(d.status==='approved'&&validQuote&&response?.decision==='accepted'&&response.quote_sha256===d.custom_order.official_quote_sha256&&!d.custom_order.existing_order_id))){const link=text(content,'a',customerDetail?'THANH TOÁN':'Đặt hàng','button button-dark');link.href='/pages/checkout.html?custom_design='+encodeURIComponent(d.id);if(customerDetail)link.setAttribute('data-customer-purchase-action','');}
     if(response?.decision==='accepted'&&!d.custom_order?.eligible&&!d.custom_order?.existing_order_id)text(content,'p','Đã ghi nhận chấp nhận báo giá. Chức năng đặt hàng đang tạm dừng; vui lòng liên hệ LUMIÈRE.');
     const active=(data.runs||[]).some(r=>['queued','reserved','running','unknown'].includes(r.status));
+    const markSubmitted = pricingSnapshot => {
+      d.status='submitted'; d.submission_revision=(d.submission_revision||0)+1; d.pricing_snapshot=pricingSnapshot;
+      d.estimated_price_vnd=pricingSnapshot?.total_vnd||null; d.can_estimate=false; d.can_submit=false; d.can_submit_manual_quote=false;
+      root.querySelector('.design-state')?.replaceChildren(document.createTextNode(STATES.submitted));
+      message.textContent='Đã gửi thiết kế đến Admin duyệt.';
+      root.closest('#atelier-panel-exclusive')?.dispatchEvent(new CustomEvent('atelier-design-submitted',{detail:{designId:d.id,pricingSnapshot}}));
+      controls.forEach(pair=>{pair[1]=true;pair[0].disabled=true;});
+    };
     button('Lưu thiết kế',!d.proposal,async()=>{await request(`${prefix}/save`,{method:'POST',body:{},signal:controller.signal});message.textContent='Thiết kế đã được lưu trên tài khoản.';});
     if(d.status!=='approved'){
+    let submitControl;
+    let manualControl;
     button('Tính giá dự kiến',!d.can_estimate||active,async()=>{
+            preview = null;
+            estimate = null;
+
+            if (compact) {
+              clearCompactPricing();
+            } else {
+              content.querySelector("[data-pricing-preview]")?.remove();
+            }
+
+            const priceNode = content.querySelector(".design-price");
+
+            if (priceNode) {
+              priceNode.textContent = "Giá dự kiến: Chưa xác định";
+            }
+
+            const summary = root
+              .closest("#atelier-panel-exclusive")
+              ?.querySelector("[data-atelier-price]");
+
+            if (summary) {
+              summary.querySelector("strong").textContent = "Chưa có báo giá";
+              summary.querySelector("small").textContent =
+                "Giá sẽ được xác nhận sau khi xem xét thiết kế.";
+            }
+      if(submitControl){submitControl.disabled=true;const pair=controls.find(item=>item[0]===submitControl);if(pair)pair[1]=true;}
       const result=await request(`${prefix}/estimate`,{method:'POST',body:{},signal:controller.signal});
-      if(result.status==='estimated'||result.sha256)await reload();else message.textContent='LUMIÈRE sẽ tư vấn báo giá chính thức sau khi xem yêu cầu thiết kế.';
+      if(result.status==='estimated'){
+        preview=result; estimate=result;
+        renderEstimate(result);
+                if (submitControl) {
+                  submitControl.disabled = false;
+
+                  const pair = controls.find(
+                    (item) => item[0] === submitControl,
+                  );
+
+                  if (pair) pair[1] = false;
+                }
+
+                if (manualControl) {
+                  manualControl.disabled = true;
+
+                  const pair = controls.find(
+                    (item) => item[0] === manualControl,
+                  );
+
+                  if (pair) pair[1] = true;
+                }
+        message.textContent='Giá dự kiến đã được tính. Giá chính thức sẽ được xác nhận sau khi duyệt thiết kế.';
+        return;
+      }
+      if(result.status!=='estimated'){
+        renderEstimate(result);
+        message.textContent=result.manual_message||'Thiết kế cần được báo giá thủ công. Bạn vẫn có thể gửi thiết kế để nhận báo giá chính thức.';
+        if(!manualControl)manualControl=button('Gửi yêu cầu báo giá thủ công',active,async()=>{
+          await request(`${prefix}/submit`,{method:'POST',signal:controller.signal,body:{expected_submission_revision:d.submission_revision,selected_generation_id:d.selected_generation_id,submission_mode:'manual_quote'}});
+          markSubmitted(null);
+        });
+      }
     });
-    button(d.status==='rejected'?'Gửi lại để duyệt':'Gửi Admin duyệt',!d.can_submit||active,async()=>{
-      await request(`${prefix}/submit`,{method:'POST',signal:controller.signal,body:{expected_submission_revision:d.submission_revision,selected_generation_id:d.selected_generation_id,pricing_sha256:estimate.sha256}});
-      controls.forEach(pair=>pair[1]=true);await reload();
-    });
+        submitControl = button(
+          d.status === "rejected" ? "Gửi lại để duyệt" : "Gửi Admin duyệt",
+
+          !d.can_submit || active,
+
+          async () => {
+            if (
+              !estimate ||
+              estimate.status !== "estimated" ||
+              !(estimate.preview_sha256 || estimate.sha256)
+            ) {
+              message.textContent =
+                "Vui lòng tính giá dự kiến trước khi gửi duyệt.";
+              return;
+            }
+
+            const result = await request(`${prefix}/submit`, {
+              method: "POST",
+              signal: controller.signal,
+              body: {
+                expected_submission_revision: d.submission_revision,
+
+                selected_generation_id: d.selected_generation_id,
+
+                pricing_sha256: estimate.preview_sha256 || estimate.sha256,
+              },
+            });
+
+            if (disposed) return;
+
+            if (result.status !== "submitted") {
+              await reload();
+              return;
+            }
+
+            markSubmitted(estimate);
+            d.submission_revision = result.submission_revision;
+          },
+        );
     }
   }
   button('Tải lại trạng thái',false,reload);

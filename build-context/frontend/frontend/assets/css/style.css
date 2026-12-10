@@ -1828,7 +1828,7 @@ body #lumiere-mgmt-ai .ai-toggle:hover {
 }
 
 body #chat-fab,
-body #lumiere-ai-widget .lai-launch {
+body #lumiere-ai-widget .lai-launch:not(:has(.lumi-chat-icon)) {
   right: 24px;
   bottom: 24px;
 }
@@ -3992,7 +3992,7 @@ body #lumiere-ai-widget .lai-launch {
     box-shadow: 0 4px 18px rgba(107, 83, 32, 0.12);
 }
 
-body #lumiere-ai-widget .lai-launch span {
+body #lumiere-ai-widget .lai-launch span:not(.lumi-chat-label):not(.lumi-chat-icon) {
     width: 32px;
     height: 32px;
     font-size: 21px;
@@ -4038,5 +4038,428 @@ body[data-area="shop"] .shell-account-panel button:hover {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+/* =========================================
+   LUMIÈRE - CUSTOMER NOTIFICATION CENTER
+   ========================================= */
+
+/* Wrapper */
+
+body[data-area="shop"] .lumiere-shell-header .notification-center {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+/* Notification button */
+
+body[data-area="shop"] .lumiere-shell-header .notification-trigger {
+    position: relative;
+    width: 30px;
+    height: 32px;
+    padding: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    flex-shrink: 0;
+}
+
+body[data-area="shop"] .notification-trigger svg {
+    width: 21px;
+    height: 21px;
+    transform-origin: 50% 12%;
+}
+
+/* Notification badge */
+
+body[data-area="shop"] .lumiere-shell-header .notification-badge {
+    position: absolute;
+    top: -3px;
+    right: -6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: var(--gold);
+    color: #fff;
+    font: 700 10px/17px var(--sans);
+    text-align: center;
+}
+
+/* =========================================
+   BELL ANIMATION
+   ========================================= */
+
+@keyframes lumiere-bell-ring {
+    0%, 25%, 100% {
+        transform: rotate(0);
+    }
+
+    3%, 15% {
+        transform: rotate(18deg);
+    }
+
+    6%, 18% {
+        transform: rotate(-18deg);
+    }
+
+    9% {
+        transform: rotate(13deg);
+    }
+
+    12% {
+        transform: rotate(-13deg);
+    }
+
+    21% {
+        transform: rotate(5deg);
+    }
+}
+
+/* Chỉ rung khi còn thông báo chưa đọc */
+
+body[data-area="shop"]
+.notification-trigger:has(.notification-badge:not([hidden])) svg {
+    animation: lumiere-bell-ring 4s ease-in-out infinite;
+}
+
+/* Tôn trọng cài đặt giảm chuyển động */
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-area="shop"] .notification-trigger svg {
+        animation: none !important;
+    }
+}
+
+/* =========================================
+   NOTIFICATION DROPDOWN
+   ========================================= */
+
+body[data-area="shop"] .lumiere-shell-header .notification-popover {
+    position: absolute;
+    top: calc(100% + 15px);
+    right: 0;
+    z-index: 110;
+
+    width: 360px;
+    max-width: calc(100vw - 34px);
+    max-height: min(480px, 65vh);
+
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    background: #fffdf9;
+    border: 1px solid #ded5c8;
+    border-radius: 5px;
+
+    box-shadow: 0 12px 36px rgba(41, 40, 36, .10);
+
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    white-space: normal;
+
+    animation: lumiere-notification-open .18s ease-out;
+}
+
+@keyframes lumiere-notification-open {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body[data-area="shop"] .notification-center[hidden],
+body[data-area="shop"] .notification-popover[hidden],
+body[data-area="shop"] .notification-badge[hidden] {
+    display: none !important;
+}
+
+/* Dropdown heading */
+
+body[data-area="shop"] .notification-popover .notification-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #e6ded3;
+}
+
+body[data-area="shop"] .notification-head strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+body[data-area="shop"] .notification-head button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #947344;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+body[data-area="shop"] .notification-head button:hover {
+    text-decoration: underline;
+}
+
+/* Notification item */
+
+body[data-area="shop"] .notification-popover .notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    width: 100%;
+    padding: 16px 20px;
+
+    border: 0;
+    border-bottom: 1px solid #eee7dc;
+
+    background: transparent;
+    color: var(--ink);
+
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+body[data-area="shop"] .notification-popover .notification-item.is-unread {
+    background: #f8f3ea;
+}
+
+body[data-area="shop"] .notification-popover .notification-item:hover {
+    background: #f1ebdf;
+}
+
+body[data-area="shop"] .notification-popover .notification-item-icon {
+    display: grid;
+    place-items: center;
+
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+
+    border-radius: 50%;
+    background: #eee5d5;
+    color: #a58e60;
+    font-size: 17px;
+}
+
+body[data-area="shop"] .notification-item > span:last-child {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body[data-area="shop"] .notification-item strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+body[data-area="shop"] .notification-item small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #716c64;
+}
+
+body[data-area="shop"] .notification-item time {
+    display: block;
+    margin-top: 7px;
+    font-size: 11px;
+    color: #94887b;
+}
+
+/* Empty / Loading / Error */
+
+body[data-area="shop"] .notification-popover .notification-empty,
+body[data-area="shop"] .notification-popover .notification-loading,
+body[data-area="shop"] .notification-popover .notification-error {
+    padding: 24px 20px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #94887b;
+}
+
+/* =========================================
+   HEADER ICON ORDER
+   ========================================= */
+
+body[data-area="shop"] .lumiere-shell-header
+.header-actions > .header-search-mount {
+    order: 0;
+}
+
+body[data-area="shop"] .header-actions #open-wishlist,
+body[data-area="shop"] .header-actions > a[title="Yêu thích"] {
+    order: 1;
+}
+
+body[data-area="shop"] .header-actions #open-cart,
+body[data-area="shop"] .header-actions > a[title="Giỏ hàng"] {
+    order: 2;
+}
+
+body[data-area="shop"] .lumiere-shell-header
+.header-actions > .notification-center {
+    order: 3;
+}
+
+body[data-area="shop"] .header-actions #account-link,
+body[data-area="shop"] .header-actions #account-nav,
+body[data-area="shop"] .header-actions .shell-account-menu {
+    order: 4;
+}
+
+/* Không cho menu bị xuống dòng */
+
+body[data-area="shop"] .lumiere-shell-header .main-nav > a {
+    white-space: nowrap;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 1350px) {
+    body[data-area="shop"] .lumiere-shell-header .header-contact {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+
+    body[data-area="shop"] .lumiere-shell-header .header-actions {
+        position: relative;
+    }
+
+    body[data-area="shop"] .lumiere-shell-header .notification-center {
+        position: static;
+    }
+
+    body[data-area="shop"] .lumiere-shell-header .notification-popover {
+        top: calc(100% + 12px);
+        right: 0;
+        width: min(360px, calc(100vw - 34px));
+        max-height: 60vh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-area="shop"] .notification-popover {
+        animation: none !important;
+    }
+}/* LUMI - Final unified chatbot launcher */
+
+body #lumiere-ai-widget .lai-launch,
+body #lumiere-mgmt-ai .ai-toggle {
+    display: block !important;
+    width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    border-radius: 50% !important;
+}
+
+body #lumiere-ai-widget .lai-launch::after {
+    display: none !important;
+}
+
+body #lumiere-ai-widget .lai-launch .lumi-chat-label,
+body #lumiere-mgmt-ai .ai-toggle .lumi-chat-label {
+    position: absolute !important;
+    right: 40px !important;
+    bottom: 62px !important;
+    display: block !important;
+    width: max-content !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 7px 11px !important;
+    border-radius: 7px !important;
+    background: #292722 !important;
+    color: #ffffff !important;
+    font: 500 12px/1.2 Arial, sans-serif !important;
+    white-space: nowrap !important;
+    box-shadow: 0 2px 8px #0002 !important;
+}
+
+body #lumiere-ai-widget .lai-launch .lumi-chat-label::after,
+body #lumiere-mgmt-ai .ai-toggle .lumi-chat-label::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    bottom: -6px;
+    border-left: 10px solid transparent;
+    border-top: 8px solid #292722;
+}
+
+body #lumiere-ai-widget .lai-launch .lumi-chat-icon,
+body #lumiere-mgmt-ai .ai-toggle .lumi-chat-icon {
+    display: grid !important;
+    place-items: center !important;
+    width: 52px !important;
+    height: 52px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(145deg, #c8b184, #a18652) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px #8d744c44 !important;
+    transform-origin: center 80%;
+    animation: lumi-chat-shake 4s ease-in-out infinite;
+}
+
+body #lumiere-ai-widget .lumi-chat-icon svg,
+body #lumiere-mgmt-ai .lumi-chat-icon svg {
+    width: 30px !important;
+    height: 30px !important;
+}
+
+@keyframes lumi-chat-shake {
+    0%, 24%, 100% {
+        transform: rotate(0deg);
+    }
+    4%, 12%, 20% {
+        transform: rotate(-13deg);
+    }
+    8%, 16% {
+        transform: rotate(13deg);
+    }
+}
+
+body #lumiere-ai-widget .lai-launch[aria-expanded="true"] .lumi-chat-label,
+body #lumiere-mgmt-ai .ai-toggle[aria-expanded="true"] .lumi-chat-label {
+    visibility: hidden;
+}
+
+body #lumiere-ai-widget .lai-launch[aria-expanded="true"] .lumi-chat-icon,
+body #lumiere-mgmt-ai .ai-toggle[aria-expanded="true"] .lumi-chat-icon {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body #lumiere-ai-widget .lumi-chat-icon,
+    body #lumiere-mgmt-ai .lumi-chat-icon {
+        animation: none !important;
     }
 }

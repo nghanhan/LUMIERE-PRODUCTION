@@ -1,4 +1,4 @@
-import { arrangeGallery, arrangeManagement, clearManagement, updateProcessing, loadingWorkspace } from "./design-atelier-presentation.js";
+import { arrangeGallery, arrangeManagement, clearManagement, updateProcessing, loadingWorkspace } from "./design-atelier-presentation.js?v=20261210pricing5ui";
 // Customer-only persisted workflow. Timers request evidence; they never advance stages.
 export const ACTIVE = new Set(['reserved', 'running']);
 const IMAGE_FAILURE = 'Chưa sinh được ảnh AI, vui lòng thử lại sau.';
@@ -26,19 +26,244 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
   let loadingPhase = ''; // Presentation of the existing operation only.
   const imageURLs = new Set();
   const prefix = '/atelier/v1';
+
+  function syncLoadingMessages() {
+    const processingKind =
+      loadingPhase ||
+      runs.find(run => ACTIVE.has(run.status))?.kind;
+
+    const resultsStatus = panel
+      .closest('#atelier-results')
+      ?.querySelector('#atelier-results-status');
+
+    const processing =
+      processingKind === 'content' ||
+      processingKind === 'image';
+
+    const resultMessage =
+      resultsStatus?.textContent.trim() || '';
+
+    const statusMessage = status.textContent.trim();
+
+    resultsStatus?.classList.toggle(
+      'atelier-processing-muted',
+      processing &&
+      resultMessage.startsWith(
+        'Chưa có đủ bằng chứng catalog để xác minh các ràng buộc của brief.'
+      )
+    );
+
+    status.classList.toggle(
+      'atelier-processing-muted',
+      processing &&
+      [
+        'Đang tạo phương án…',
+        'Đang tạo phương án...',
+        'Đang sinh ảnh AI…',
+        'Đang sinh ảnh AI...',
+        'Phương án đã được lưu. Ảnh AI đang được tạo. Đang sinh ảnh AI…'
+      ].includes(statusMessage)
+    );
+  }
+
+  const loadingMessageObserver = new MutationObserver(
+    syncLoadingMessages
+  );
+
+  loadingMessageObserver.observe(status, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+
+  const observedResultsStatus = panel
+    .closest('#atelier-results')
+    ?.querySelector('#atelier-results-status');
+
+  if (observedResultsStatus) {
+    loadingMessageObserver.observe(observedResultsStatus, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+    const onSubmitted = (event) => {
+      if (!design || event.detail?.designId !== design.id) return;
+
+      design.status = "submitted";
+
+      if (
+        Object.prototype.hasOwnProperty.call(
+          event.detail || {},
+          "pricingSnapshot",
+        )
+      ) {
+        design.pricing_snapshot = event.detail.pricingSnapshot;
+      }
+
+      buttons();
+
+      for (const choose of body.querySelectorAll(".design-photo button")) {
+        choose.disabled = true;
+        choose.dataset.frozen = "true";
+      }
+    };
+  panel.addEventListener('atelier-design-submitted', onSubmitted);
   const freshImages = new Set();
   let managementDispose = () => {};
+
+  const DESIGN_IMAGE_LIMIT = 3;
+
+  const imageQuota = document.createElement("div");
+
+  imageQuota.className = "atelier-image-quota";
+  imageQuota.hidden = true;
+
+  imageQuota.innerHTML = `
+  <div class="atelier-quota-heading">
+    <svg viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.5"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <circle cx="8.5" cy="8.5" r="1.5"/>
+      <path d="m21 15-5-5L5 21"/>
+    </svg>
+    <strong>Hạn mức tạo ảnh AI</strong>
+  </div>
+
+  <div class="atelier-quota-grid">
+    <div class="atelier-quota-item">
+      <span>Còn lại hôm nay</span>
+      <strong data-quota-daily>--</strong>
+      <div class="atelier-quota-bars"
+           data-quota-daily-bars></div>
+    </div>
+
+    <div class="atelier-quota-item">
+      <span>Thiết kế này</span>
+      <strong data-quota-design>--</strong>
+      <div class="atelier-quota-bars"
+           data-quota-design-bars></div>
+    </div>
+  </div>
+
+  <p class="atelier-quota-note">
+    Lượt ngày làm mới lúc 00:00 (giờ Việt Nam).
+  </p>
+
+  <p class="atelier-quota-warning"
+     data-quota-warning hidden></p>
+`;
+
+  function remainingDesignImages() {
+    return Math.max(
+      0,
+      DESIGN_IMAGE_LIMIT - runs.filter((run) => run.kind === "image").length,
+    );
+  }
+
+  function paintQuotaBars(selector, remaining, limit) {
+    const target = imageQuota.querySelector(selector);
+
+    target.replaceChildren();
+
+    for (let i = 0; i < limit; i++) {
+      const segment = document.createElement("span");
+
+      if (i < remaining) {
+        segment.classList.add("is-available");
+      }
+
+      target.append(segment);
+    }
+  }
+
+  function updateImageQuota() {
+    const visual = body.querySelector(".design-visual");
+
+    if (!design?.proposal || !visual || imageButton.parentElement !== visual) {
+      imageQuota.hidden = true;
+      return;
+    }
+
+    if (imageButton.nextElementSibling !== imageQuota) {
+      imageButton.after(imageQuota);
+    }
+
+    imageQuota.hidden = false;
+
+    const quota = capabilities?.quota?.image;
+    const validDaily =
+      Number.isInteger(quota?.limit) &&
+      quota.limit > 0 &&
+      Number.isInteger(quota?.remaining);
+
+    const dailyLimit = validDaily ? quota.limit : 5;
+    const dailyRemaining = validDaily
+      ? Math.max(0, Math.min(dailyLimit, quota.remaining))
+      : null;
+
+    const designRemaining = remainingDesignImages();
+
+    imageQuota.querySelector("[data-quota-daily]").textContent =
+      dailyRemaining === null ? "--" : `${dailyRemaining}/${dailyLimit}`;
+
+    imageQuota.querySelector("[data-quota-design]").textContent =
+      `${designRemaining}/${DESIGN_IMAGE_LIMIT}`;
+
+    paintQuotaBars(
+      "[data-quota-daily-bars]",
+      dailyRemaining ?? 0,
+      Math.min(dailyLimit, 20),
+    );
+
+    paintQuotaBars(
+      "[data-quota-design-bars]",
+      designRemaining,
+      DESIGN_IMAGE_LIMIT,
+    );
+
+    const warning = imageQuota.querySelector("[data-quota-warning]");
+
+    let message = "";
+
+    if (designRemaining === 0) {
+      message = "Thiết kế này đã hết lượt tạo ảnh.";
+    } else if (dailyRemaining === 0) {
+      message = "Bạn đã hết lượt tạo ảnh hôm nay.";
+    } else if (dailyRemaining === null) {
+      message = "Chưa cập nhật được hạn mức sử dụng.";
+    }
+
+    warning.textContent = message;
+    warning.hidden = !message;
+  }
+
   function placeImageAction() {
-    const visual = body.querySelector('.design-visual');
-    if (visual && imageButton.parentElement !== visual) visual.append(imageButton);
+    const visual = body.querySelector(".design-visual");
+
+    if (visual && imageButton.parentElement !== visual) {
+      visual.append(imageButton);
+    }
+
+    updateImageQuota();
   }
   const feedback = mountFeedback(panel, {request, valid: id => !disposed && !unresolved &&
     runs.some(r => r.id === id && r.design_id === design?.id && r.status === 'succeeded')});
   function buttons() {
     create.disabled = busy || unresolved || !capabilities?.content_enabled;
     create.textContent = busy || unresolved ? (phase === 'image' ? 'Đang sinh ảnh AI…' : 'Đang tạo phương án…') : 'Tạo phương án AI';
-    imageButton.disabled = busy || unresolved || !capabilities?.image_enabled || !design?.proposal || !!design?.pricing_snapshot || (design?.status && design.status !== 'ready');
-imageButton.textContent =
+    imageButton.disabled =
+      busy ||
+      unresolved ||
+      !capabilities?.image_enabled ||
+      !design?.proposal ||
+      !!design?.pricing_snapshot ||
+      (design?.status && design.status !== "ready") ||
+      remainingDesignImages() === 0;
+    imageButton.textContent =
   (busy || unresolved) && phase === "image"
     ? "Đang sinh ảnh AI…"
     : selected
@@ -51,8 +276,14 @@ imageButton.textContent =
       else if (!design?.proposal && !status.textContent) status.textContent = blocked?.message ? blocked.message + retry :
         `Hôm nay còn ${quota.content?.remaining ?? 0} lượt phương án và ${quota.image?.remaining ?? 0} lượt ảnh.`;
     }
-    panel.setAttribute('aria-busy', String(busy));
-    updateProcessing(panel, loadingPhase || runs.find(run => ACTIVE.has(run.status))?.kind);
+    updateImageQuota();
+
+    panel.setAttribute("aria-busy", String(busy));
+    updateProcessing(
+      panel,
+      loadingPhase || runs.find((run) => ACTIVE.has(run.status))?.kind,
+    );
+    syncLoadingMessages();
   }
   function clearImages() {
     for (const url of imageURLs) URL.revokeObjectURL(url);
@@ -112,17 +343,46 @@ imageButton.textContent =
       const frozen = !!design.pricing_snapshot || (design.status && design.status !== 'ready');
       choose.disabled = busy || unresolved || frozen;
       choose.dataset.frozen = frozen ? 'true' : 'false';
-      choose.addEventListener('click', async () => {
-        if (busy || unresolved || frozen) return;
-        feedback.cancel(); freshImages.clear();
-        busy = true; buttons(); choose.disabled = true;
+      choose.addEventListener("click", async () => {
+        if (
+          busy ||
+          unresolved ||
+          disposed ||
+          !design ||
+          design.status !== "ready" ||
+          !!design.pricing_snapshot
+        )
+          return;
+        feedback.cancel();
+        freshImages.clear();
+        busy = true;
+        buttons();
+        choose.disabled = true;
         try {
           await account();
-          await request(`${prefix}/designs/${design.id}/selected-image`, {method:'POST',body:JSON.stringify({run_id:run.id})});
+          await request(`${prefix}/designs/${design.id}/selected-image`, {
+            method: "POST",
+            body: JSON.stringify({ run_id: run.id }),
+          });
           selected = run.id;
           await refresh(design.id, epoch);
-        } catch (error) { status.textContent = error.message; }
-        finally { busy = false; buttons(); for (const b of body.querySelectorAll('.design-photo button')) b.disabled = unresolved || b.dataset.frozen === 'true'; }
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          busy = false;
+          buttons();
+
+          const locked =
+            unresolved ||
+            !design ||
+            design.status !== "ready" ||
+            !!design.pricing_snapshot;
+
+          for (const b of body.querySelectorAll(".design-photo button")) {
+            b.disabled = locked;
+            b.dataset.frozen = locked ? "true" : "false";
+          }
+        }
       });
       
       const photoMeta = document.createElement("div");
@@ -196,7 +456,8 @@ imageButton.textContent =
       if (previousVisual && sameDesign && runs.some(r => r.kind === 'image' && r.status === 'succeeded' && r.image?.available)) body.querySelector('.design-visual')?.replaceWith(previousVisual);
     }
     if (design.status && design.proposal) {
-      const {mountDetail, money} = await import('./atelier-management.js?v=20261205p27autoflow');
+      const { mountDetail, money } =
+        await import("./atelier-management.js?v=20261210pricing5ui");
       if (ticket !== epoch || renderingTicket !== rendering || disposed) return;
       const management = document.createElement('div');body.append(management);
       managementDispose = mountDetail(management, data, {compact:true,reload:()=>refresh(design.id,epoch)});
@@ -402,7 +663,7 @@ imageButton.textContent =
   const resume = () => { if (!disposed && !document.hidden) {wake?.(); loadCapabilities();} };
   document.addEventListener('visibilitychange',resume);
   window.addEventListener('focus',resume);
-  window.addEventListener('pagehide', () => {disposed = true; managementDispose(); clearManagement(panel); stop();}, {once:true});
+  window.addEventListener('pagehide', () => {disposed = true; panel.removeEventListener('atelier-design-submitted', onSubmitted); loadingMessageObserver.disconnect(); status.classList.remove('atelier-processing-muted'); observedResultsStatus?.classList.remove('atelier-processing-muted'); managementDispose(); clearManagement(panel); stop();}, {once:true});
   window.addEventListener('beforeunload', () => {disposed = true; stop();}, {once:true});
   return {ready, generate, active:() => capabilities?.persistence_enabled === true,
     reset(message, briefChanged = false) {

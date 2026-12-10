@@ -1,8 +1,6 @@
-import { mountInformationTabs, loadingWorkspace } from "./design-atelier-presentation.js";
+import { mountInformationTabs, loadingWorkspace } from "./design-atelier-presentation.js?v=20261210pricing5ui";
 import { briefFrom, CATEGORIES, escape, letteringMarkup } from "./design-demo.js?v=20261201p26";
-import { mountImageWorkflow } from "./design-atelier-images.js?v=20261205p27autoflow";
-
-// Transient, authenticated generation. No demo fallback or design persistence.
+import { mountImageWorkflow } from "./design-atelier-images.js?v=20261210pricing5ui";// Transient, authenticated generation. No demo fallback or design persistence.
 export function mountExclusive(mount, {form, customerId, edit, getReference}) {
   const panel = mount.querySelector("#atelier-panel-exclusive");
   const body = panel.querySelector("[data-exclusive-body]"), status = panel.querySelector("[data-exclusive-status]");

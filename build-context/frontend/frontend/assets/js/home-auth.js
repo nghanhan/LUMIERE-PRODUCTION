@@ -27,15 +27,6 @@
     const user = await LUMIERE_API.me();
 
     if (!["customer", "admin", "staff"].includes(user.role)) return;
-
-    if (user.role === "customer") {
-      const atelierLink = document.createElement('a');
-      atelierLink.href = './pages/design-atelier.html';
-      atelierLink.textContent = 'Thiết kế riêng';
-      atelierLink.dataset.atelierNav = '';
-      document.querySelector('#main-nav')?.append(atelierLink);
-    }
-
     link.hidden = true;
     menu.hidden = false;
 
@@ -68,6 +59,7 @@
       logout.disabled = true;
 
       try {
+        window.__LUMIERE_STOP_NOTIFICATIONS?.();
         await LUMIERE_API.logout();
         location.href = './pages/login.html';
       } catch (error) {

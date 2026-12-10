@@ -55,6 +55,43 @@ export function loadingWorkspace() {
 export function updateProcessing(panel, kind) {
   const body = panel.querySelector('[data-exclusive-body]');
   const previous = body.querySelector('[data-atelier-processing-overlay]');
+
+  const processing = kind === 'content' || kind === 'image';
+
+  const resultsStatus = panel
+    .closest('#atelier-results')
+    ?.querySelector('#atelier-results-status');
+
+  const exclusiveStatus = panel.querySelector(
+    '[data-exclusive-status]'
+  );
+
+  const resultsMessage = resultsStatus?.textContent.trim() || '';
+  const exclusiveMessage = exclusiveStatus?.textContent.trim() || '';
+
+  const redundantResultsMessage =
+    resultsMessage.startsWith(
+      'Chưa có đủ bằng chứng catalog để xác minh các ràng buộc của brief.'
+    );
+
+  const redundantExclusiveMessages = [
+    'Đang tạo phương án…',
+    'Đang tạo phương án...',
+    'Đang sinh ảnh AI…',
+    'Đang sinh ảnh AI...',
+    'Phương án đã được lưu. Ảnh AI đang được tạo. Đang sinh ảnh AI…'
+  ];
+
+  resultsStatus?.classList.toggle(
+    'atelier-processing-muted',
+    processing && redundantResultsMessage
+  );
+
+  exclusiveStatus?.classList.toggle(
+    'atelier-processing-muted',
+    processing && redundantExclusiveMessages.includes(exclusiveMessage)
+  );
+
   if (!kind) {
     previous?.remove();
     if (body.querySelector('.atelier-loading-concept')) body.innerHTML = '<div class="design-empty" data-ai-placeholder><h3>Chưa có phương án mới</h3><p>Vui lòng kiểm tra thông báo trạng thái trước khi thử lại. Brief của bạn được giữ nguyên.</p></div>';
@@ -138,8 +175,8 @@ export function arrangeManagement(panel, root, data, money) {
   }
 
   if (actions) {
-    const quoteActions = document.createElement("div");
-    quoteActions.className = "atelier-quote-actions";
+    actions.classList.add("atelier-quote-actions");
+    actions.classList.remove("design-actions");
 
     for (const node of [...actions.children]) {
       const label = node.textContent.trim();
@@ -151,12 +188,8 @@ export function arrangeManagement(panel, root, data, money) {
 
         node.classList.add("atelier-secondary-action");
         target.append(node);
-      } else {
-        quoteActions.append(node);
       }
     }
-
-    actions.replaceWith(quoteActions);
   }
 
   for (const link of root.querySelectorAll(".design-information > a.button")) {

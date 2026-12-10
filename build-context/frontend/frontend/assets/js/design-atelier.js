@@ -1,5 +1,5 @@
 import { mountCustomization } from "./design-atelier-custom.js?v=20261205p27autoflow";
-import { mountResults } from "./design-atelier-results.js?v=20261205p27autoflow";
+import { mountResults } from "./design-atelier-results.js?v=20261210pricing5ui";
 import { mountBriefBackend } from "./design-atelier-backend.js?v=20261205p27autoflow";
 
 // UI preferences only; these vocabularies do not assert product attributes.

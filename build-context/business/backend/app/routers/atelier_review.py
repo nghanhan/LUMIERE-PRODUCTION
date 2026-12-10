@@ -20,7 +20,12 @@ def save(design_id: UUID, body: service.Empty, user: Customer):
 
 @router.post('/atelier/v1/designs/{design_id}/estimate')
 def estimate(design_id: UUID, body: service.Empty, user: Customer):
-    return service.customer_action(SessionLocal,user,design_id,'estimate')
+    return service.customer_action(SessionLocal,user,design_id,'preview')
+
+
+@router.post('/atelier/v1/designs/{design_id}/price-preview')
+def price_preview(design_id: UUID, body: service.Empty, user: Customer):
+    return service.customer_action(SessionLocal,user,design_id,'preview')
 
 
 @router.post('/atelier/v1/designs/{design_id}/submit')

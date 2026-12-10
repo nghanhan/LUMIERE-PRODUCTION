@@ -5249,7 +5249,7 @@
       else if (section === "orders" || section === "staff-orders")
         await renderOrders(target, role);
       else if (section === "designs" && role === "admin") {
-        const module = await import("./admin-designs.js?v=20261204p25");
+        const module = await import("./admin-designs.js?v=20261210adminui2");
         module.mountAdminDesigns(target);
       }
       else if (section === "customers") await renderCustomers(target);

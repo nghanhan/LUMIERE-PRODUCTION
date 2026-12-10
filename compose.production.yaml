@@ -39,6 +39,7 @@ services:
       - production_product_images:/srv/product-uploads
       - production_atelier_images:/atelier-images
       - './private/atelier/business/operations.json:/atelier-images/.atelier-operations.json:ro'
+      - './private/atelier/business/pricing-rates.json:/atelier-images/.atelier-pricing-rates.json:ro'
     networks: [edge, business-data, monitoring]
     mem_limit: 768m
     depends_on: {postgres: {condition: service_healthy}}

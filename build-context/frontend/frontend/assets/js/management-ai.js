@@ -211,7 +211,21 @@
     </section>
 
     <button class="ai-toggle" type="button"
-      aria-expanded="false">✦ Trợ lý AI</button>
+  aria-label="Mở chatbot Lumi"
+  aria-expanded="false">
+  <span class="lumi-chat-label">Chat với Lumi</span>
+  <span class="lumi-chat-icon" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none">
+      <path d="M16 4C9 4 4 9 4 15.5c0 4 2 7 5 9L7 29l7-3.3C22 27 28 22 28 15.5 28 9 23 4 16 4Z"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"/>
+      <circle cx="11" cy="15.5" r="1.5" fill="currentColor"/>
+      <circle cx="16" cy="15.5" r="1.5" fill="currentColor"/>
+      <circle cx="21" cy="15.5" r="1.5" fill="currentColor"/>
+    </svg>
+  </span>
+</button>
   `;
 
   document.body.appendChild(root);

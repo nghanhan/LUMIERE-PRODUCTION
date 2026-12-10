@@ -1,5 +1,5 @@
 import { readAtelierState, writeAtelierState, validReturnToken } from "./design-atelier-state.js?v=20261205p27autoflow";
-import { mountExclusive } from "./design-atelier-exclusive.js?v=20261205p27autoflow";
+import { mountExclusive } from "./design-atelier-exclusive.js?v=20261210pricing5ui";
 // Backend-authenticated Atelier recommendations; temporary state preserves detail return only.
 export function mountResults(mount, { renderProductCard, buyNow, customerId }) {
   const form = mount.querySelector("#atelier-form");
