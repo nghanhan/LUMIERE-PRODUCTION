@@ -117,7 +117,7 @@ def physical_instruction(inputs):
     material=materials.get(inputs.material_id,'schema-allowed material')
     stone='no stones' if inputs.stone_free else stones.get(inputs.gemstone_id,'schema-allowed gemstone')
     return ('Current item only: '+categories[inputs.category_id]+'; '+material+'; '+stone+'. '
-            'All prose must describe this item. Reference metal/gem IDs describe source products only. '
+            'No other jewelry/metals/gems, even comparisons. No invented occasions. '
             'Omit fixed IDs. Color is palette, never a change of metal/gem identity.')
 
 
