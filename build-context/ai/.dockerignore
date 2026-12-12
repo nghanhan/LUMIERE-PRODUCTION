@@ -6,3 +6,4 @@ tests
 *.bak
 *.tmp
 private
+AI/test_atelier_flux_recovery.py

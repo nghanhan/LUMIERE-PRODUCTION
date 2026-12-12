@@ -857,7 +857,8 @@ export function mountDetail(root,data,{admin=false,reload=()=>{},compact=false}=
     }
     if(d.custom_order?.eligible&&(!customerDetail||(d.status==='approved'&&validQuote&&response?.decision==='accepted'&&response.quote_sha256===d.custom_order.official_quote_sha256&&!d.custom_order.existing_order_id))){const link=text(content,'a',customerDetail?'THANH TOÁN':'Đặt hàng','button button-dark');link.href='/pages/checkout.html?custom_design='+encodeURIComponent(d.id);if(customerDetail)link.setAttribute('data-customer-purchase-action','');}
     if(response?.decision==='accepted'&&!d.custom_order?.eligible&&!d.custom_order?.existing_order_id)text(content,'p','Đã ghi nhận chấp nhận báo giá. Chức năng đặt hàng đang tạm dừng; vui lòng liên hệ LUMIÈRE.');
-    const active=(data.runs||[]).some(r=>['queued','reserved','running','unknown'].includes(r.status));
+    const active=(data.runs||[]).some(r=>['queued','reserved','running'].includes(r.status) ||
+      (r.status==='unknown' && !r.execution_released_at));
     const markSubmitted = pricingSnapshot => {
       d.status='submitted'; d.submission_revision=(d.submission_revision||0)+1; d.pricing_snapshot=pricingSnapshot;
       d.estimated_price_vnd=pricingSnapshot?.total_vnd||null; d.can_estimate=false; d.can_submit=false; d.can_submit_manual_quote=false;

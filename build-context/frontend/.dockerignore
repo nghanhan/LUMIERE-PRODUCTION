@@ -3,3 +3,4 @@ node_modules
 *.log
 *.bak
 *.tmp
+frontend/assets/js/test_atelier_execution_release_frontend.test.mjs

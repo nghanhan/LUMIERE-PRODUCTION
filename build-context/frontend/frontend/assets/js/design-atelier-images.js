@@ -1,6 +1,8 @@
 import { arrangeGallery, arrangeManagement, clearManagement, updateProcessing, loadingWorkspace } from "./design-atelier-presentation.js?v=20261210pricing5ui";
 // Customer-only persisted workflow. Timers request evidence; they never advance stages.
 export const ACTIVE = new Set(['reserved', 'running']);
+export const executionActive = run => Boolean(run) && (ACTIVE.has(run.status) ||
+  (run.status === 'unknown' && !run.execution_released_at));
 const IMAGE_FAILURE = 'Chưa sinh được ảnh AI, vui lòng thử lại sau.';
 export function stageText(run) {
   if (['failed', 'cancelled', 'unknown'].includes(run.status)) return run.kind === 'image' ? IMAGE_FAILURE : 'Chưa tạo được phương án. Vui lòng thử lại sau.';
@@ -30,7 +32,7 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
   function syncLoadingMessages() {
     const processingKind =
       loadingPhase ||
-      runs.find(run => ACTIVE.has(run.status))?.kind;
+      runs.find(executionActive)?.kind;
 
     const resultsStatus = panel
       .closest('#atelier-results')
@@ -281,7 +283,7 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
     panel.setAttribute("aria-busy", String(busy));
     updateProcessing(
       panel,
-      loadingPhase || runs.find((run) => ACTIVE.has(run.status))?.kind,
+      loadingPhase || runs.find(executionActive)?.kind,
     );
     syncLoadingMessages();
   }
@@ -414,7 +416,7 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
         const img = figure.querySelector('img'), run = successful.find(item => item.id === figure.dataset.imageRun);
         if (img.complete && img.naturalWidth) feedback.loaded(run, figure.querySelector('figcaption'));
       }
-      updateProcessing(panel, loadingPhase || runs.find(run => ACTIVE.has(run.status))?.kind);
+      updateProcessing(panel, loadingPhase || runs.find(executionActive)?.kind);
       const notice = panel.querySelector('.design-demo-notice');
       if (notice) notice.textContent = 'Ảnh AI đã được tạo và lưu riêng cho tài khoản. Giá chế tác chưa xác định; chưa xác nhận sản xuất.';
       if (
@@ -443,7 +445,7 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
     const sameDesign = design?.id === data.design.id;
     design = data.design; runs = data.runs; selected = design.selected_generation_id;
     form.atelierIntent?.setDesign?.(design.id);
-    unresolved = runs.some(r => ACTIVE.has(r.status) || r.status === 'unknown');
+    unresolved = runs.some(executionActive);
     const previousURLs = new Set(imageURLs);
     const previousVisual = body.querySelector('.design-visual');
     if (design.proposal) {
@@ -491,10 +493,10 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
       if (ticket !== epoch || disposed) return;
       if (data) {
         if (operation !== 'content_generate') freshImages.add(data.run.id);
-        unresolved = ACTIVE.has(data.run.status) || data.run.status === 'unknown';
+        unresolved = executionActive(data.run);
         phase = data.run.kind;
         status.textContent = stageText(data.run);
-        if (!ACTIVE.has(data.run.status)) { await refresh(data.run.design_id, ticket); return; }
+        if (!executionActive(data.run)) { await refresh(data.run.design_id, ticket); return; }
       }
       await pause(controller.signal);
     }
@@ -640,15 +642,20 @@ export function mountImageWorkflow(panel, {form, customerId, render, account}) {
       if (currentDesign) {
         await refresh(currentDesign, ticket);
         if (ticket !== epoch || disposed) return;
-        const active = runs.find(r => ACTIVE.has(r.status));
+        let active = runs.find(executionActive);
         if (active) {
           // Reload polls a known run, never repeats its POST.
-          for (let i=0; i<60 && ticket === epoch && !disposed && ACTIVE.has(active.status); i++) {
+          for (let i=0; i<60 && ticket === epoch && !disposed && executionActive(active); i++) {
             await pause(signal);
             if (ticket !== epoch || disposed) return;
             const data = await request(`${prefix}/runs/${active.id}`, {}, signal);
             if (ticket !== epoch || disposed) return;
-            Object.assign(active,data.run); status.textContent = stageText(active);
+            if (!data?.run) break;
+            active = data.run;
+            status.textContent = stageText(active);
+            if (!executionActive(active)) {
+              break;
+            }
           }
           if (ticket !== epoch || disposed) return;
           await refresh(active.design_id,ticket);

@@ -109,7 +109,8 @@ def check_capacity(db, policy, user_id, now, *, claiming=None):
         if used_calls+1 > budget.calls or used_units+requested > getattr(budget, resource):
             deny('allocation', 'Hạn mức dịch vụ đã hết. Cửa hàng cần kiểm tra ngân sách trước khi mở thêm lượt.')
     active_scope = (Usage.reservation_settled_at.is_(None), *exclude,
-        Usage.run_id.in_(select(Run.id).where(Run.status.in_(('reserved', 'running', 'unknown')))))
+        Usage.run_id.in_(select(Run.id).where(
+            Run.status.in_(('reserved', 'running', 'unknown')), Run.execution_released_at.is_(None))))
     for extra, maximum in (((), policy.global_concurrency),
             ((Usage.provider == policy.provider,), policy.provider_concurrency),
             ((Usage.user_id == user_id,), policy.account_concurrency)):

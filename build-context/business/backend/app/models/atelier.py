@@ -106,8 +106,12 @@ class AtelierGenerationRun(Base):
         CheckConstraint('latency_ms IS NULL OR latency_ms >= 0', name='ck_atelier_run_latency'),
         CheckConstraint("status NOT IN ('succeeded','failed','cancelled') OR finished_at IS NOT NULL", name='ck_atelier_run_finished'),
         CheckConstraint('finished_at IS NULL OR started_at IS NULL OR finished_at >= started_at', name='ck_atelier_run_times'),
+        CheckConstraint('execution_released_at IS NULL OR execution_released_at >= created_at', name='ck_atelier_execution_release_created'),
+        CheckConstraint('execution_released_at IS NULL OR started_at IS NULL OR execution_released_at >= started_at', name='ck_atelier_execution_release_started'),
+        CheckConstraint("status NOT IN ('queued','reserved','running') OR execution_released_at IS NULL", name='ck_atelier_execution_release_status'),
         CheckConstraint("safe_error_code IS NULL OR safe_error_code IN ('provider_error','provider_timeout','outcome_unknown','validation_failed','storage_failed','admission_denied','cancelled','internal_error')", name='ck_atelier_run_error'),
-        Index('uq_atelier_active_run_user', 'user_id', unique=True, postgresql_where=text("status IN ('queued','reserved','running','unknown')")),
+        Index('uq_atelier_active_run_user', 'user_id', unique=True,
+              postgresql_where=text("status IN ('queued','reserved','running','unknown') AND execution_released_at IS NULL")),
         Index('ix_atelier_run_history', 'design_id', 'created_at', 'id'),
         Index('ix_atelier_run_parent', 'parent_run_id', 'design_id', 'user_id'),
         Index('ix_atelier_run_compared', 'compared_run_id', 'design_id', 'user_id'),
@@ -144,6 +148,10 @@ class AtelierGenerationRun(Base):
     feedback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Execution-slot lifecycle is independent from provider billing/reservation.
+    # An unknown outcome may release this slot while its immutable reservation
+    # remains outstanding for reconciliation.
+    execution_released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     latency_ms: Mapped[int | None] = mapped_column(BigInteger)
     safe_error_code: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

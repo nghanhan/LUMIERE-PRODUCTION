@@ -1,11 +1,14 @@
 """Short committed usage/claim/recovery transactions. Never call a provider here."""
 from uuid import UUID, uuid4
 import time
+import logging
 from fastapi import HTTPException
 from sqlalchemy import func, select, update, text
 from app.models import AtelierDesign as Design, AtelierGenerationRun as Run, AtelierAIUsage as Usage
 from app.services import atelier_admission as admission
 from shared.atelier_dispatch import METRICS, digest, ticket, verify
+
+logger = logging.getLogger('atelier.execution')
 
 
 def locked(db, usage_id):
@@ -21,7 +24,8 @@ def locked(db, usage_id):
 def bind_input(factory, reservation, inputs):
     with factory.begin() as db:
         now, user, design, run, usage = locked(db, reservation['usage_id'])
-        if usage.invocation_state != 'not_attempted' or usage.reservation_settled_at is not None or usage.reservation_expires_at <= now:
+        if (usage.invocation_state != 'not_attempted' or usage.reservation_settled_at is not None or
+                usage.reservation_expires_at <= now or run.execution_released_at is not None):
             raise HTTPException(409, 'Reservation is no longer dispatchable.')
         if run.kind == 'image' and inputs != {'prompt':run.validated_prompt,'steps':run.generation_parameters['steps']}:
             raise HTTPException(409, 'Image input must match the immutable accepted prompt.')
@@ -69,7 +73,8 @@ def claim(factory, signed, wire_bytes, policy):
                 (usage.usage_details or {}).get('policy_sha256') != admission.policy_fingerprint(policy) or
                 (usage.usage_details or {}).get('input_sha256') != body['input_sha256'] or
                 (usage.usage_details or {}).get('operations') != body.get('operations') or
-                usage.reservation_expires_at <= now or body['expires'] != int(usage.reservation_expires_at.timestamp()) or
+                usage.reservation_expires_at <= now or run.execution_released_at is not None or
+                body['expires'] != int(usage.reservation_expires_at.timestamp()) or
                 not claim_bound(usage, wire_bytes, policy) or
                 run.status != 'reserved' or usage.reservation_settled_at is not None):
             raise HTTPException(409, 'Invocation does not match an active approved reservation.')
@@ -100,7 +105,8 @@ def observe(factory, signed, claim_token, metrics, provider_request_id=None, lat
             raise HTTPException(409, 'Usage is already settled.')
         # First receipt is a durable upper bound on invocation time, not billed
         # time. A duplicate/late callback cannot move this observation forward.
-        if usage.invocation_state != 'response_received':
+        first_observation = usage.invocation_state != 'response_received'
+        if first_observation:
             usage.usage_details = dict(usage.usage_details or {}, response_observed_at_us=int(now.timestamp()*1000000))
         values = {key:metrics.get(key) for key in METRICS}
         if usage.provider == 'cloudflare' and any(value is not None for value in values.values()):
@@ -128,11 +134,27 @@ def observe(factory, signed, claim_token, metrics, provider_request_id=None, lat
         if provider_request_id:
             if usage.provider_request_id not in (None, provider_request_id):
                 raise HTTPException(409, 'Provider request identity changed.')
-            usage.provider_request_id = provider_request_id
-        if latency_ms is not None:
+            if first_observation:
+                usage.provider_request_id = provider_request_id
+        if first_observation and latency_ms is not None:
             usage.latency_ms = latency_ms
         if usage.provider == 'groq' and usage.total_tokens is not None and usage.total_tokens > usage.reservation_units['tokens']:
             usage.usage_details = dict(usage.usage_details or {}, bound_exceeded=True)
+        if run.execution_released_at is not None and run.status == 'unknown':
+            # The callback is valid evidence, but the local execution was
+            # already fenced. Finish the old run without publishing design
+            # output or reopening execution capacity.
+            usage.status = 'failed'
+            usage.finished_at = now
+            usage.safe_error_code = 'storage_failed'
+            run.status = 'failed'
+            run.processing_stage = 'failed'
+            run.finished_at = now
+            run.stage_updated_at = now
+            run.safe_error_code = 'storage_failed'
+            if can_settle(usage):
+                usage.reservation_settled_at = now
+            logger.info('ATELIER_EXECUTION_STAGE stage=late_observation_recorded run_id=%s usage_id=%s', run.id, usage.id)
         # No settlement yet: semantic validation and result finalization may fail.
         return {'recorded':True}
 
@@ -157,6 +179,9 @@ def finish(factory, usage_id, proposal=None, safe_error_code=None):
         now, user, design, run, usage = locked(db, usage_id)
         if run.kind != 'content':
             raise HTTPException(409, 'Content invocation required.')
+        if run.execution_released_at is not None:
+            logger.info('ATELIER_EXECUTION_STAGE stage=late_result_ignored run_id=%s usage_id=%s', run.id, usage.id)
+            raise HTTPException(409, 'Execution was released; late result requires reconciliation.')
         if run.status in ('succeeded','failed','cancelled'):
             return  # No second provider invocation or output rewrite.
         if usage.invocation_state == 'not_attempted':
@@ -202,8 +227,9 @@ def recover(factory, limit=100, *, time_budget_seconds=5, allowed=lambda: True):
     with factory() as db:
         db.execute(text("SET LOCAL statement_timeout = '2000ms'"))
         ids = list(db.scalars(select(Usage.id).join(Run,Run.id == Usage.run_id).where(Usage.reservation_settled_at.is_(None),
-            Run.status.in_(('reserved','running','unknown')), Usage.reservation_expires_at < func.clock_timestamp(),
-            Usage.invocation_state.in_(('not_attempted','dispatch_claimed','response_received')))
+            Run.status.in_(('reserved','running','unknown')), Run.execution_released_at.is_(None),
+            Usage.reservation_expires_at < func.clock_timestamp(),
+            Usage.invocation_state.in_(('not_attempted','dispatch_claimed','response_received','outcome_unknown')))
             .order_by(Usage.reserved_at, Usage.id).limit(limit)))
     recovered = 0
     for ident in ids:
@@ -216,20 +242,32 @@ def recover(factory, limit=100, *, time_budget_seconds=5, allowed=lambda: True):
             if not allowed():
                 break  # Recheck after lock waits and before any mutation.
             if (usage.reservation_settled_at is not None or usage.reservation_expires_at >= now or
-                    run.status not in ('reserved','running','unknown')):
+                    run.execution_released_at is not None or run.status not in ('reserved','running','unknown')):
                 continue
             if usage.invocation_state == 'not_attempted':
                 usage.status, usage.finished_at, usage.reservation_settled_at = 'cancelled', now, now
                 run.status, run.processing_stage, run.finished_at = 'cancelled','cancelled',now
+                run.execution_released_at = now
                 if run.kind == 'content':
                     design.status = 'failed'
             elif usage.invocation_state == 'dispatch_claimed':
                 usage.invocation_state, usage.status = 'outcome_unknown','unknown'
                 run.status, run.processing_stage = 'unknown','unknown'
+                # Release only execution capacity. Keep the usage reservation,
+                # cumulative allocation and unknown outcome for reconciliation.
+                run.execution_released_at = now
                 run.safe_error_code = usage.safe_error_code = 'outcome_unknown'
+                logger.info('ATELIER_EXECUTION_STAGE stage=execution_released run_id=%s usage_id=%s', run.id, usage.id)
+            elif usage.invocation_state == 'outcome_unknown':
+                # Legacy unknown rows can predate migration 0023. Release only
+                # the local execution slot; preserve every accounting field.
+                run.execution_released_at = now
+                run.stage_updated_at = now
+                logger.info('ATELIER_EXECUTION_STAGE stage=execution_released run_id=%s usage_id=%s', run.id, usage.id)
             elif usage.invocation_state == 'response_received':
                 usage.status, usage.finished_at = 'failed', now
                 run.status, run.processing_stage, run.finished_at = 'failed','failed',now
+                run.execution_released_at = now
                 if run.kind == 'content':
                     design.status = 'failed'
                 run.safe_error_code = usage.safe_error_code = 'storage_failed'
@@ -253,6 +291,9 @@ def finish_image(factory, usage_id, artifact=None, safe_error_code=None, *, boun
         now, user, design, run, usage = locked(db, usage_id)
         if run.kind != 'image' or usage.provider != 'cloudflare':
             raise HTTPException(409, 'Image invocation required.')
+        if run.execution_released_at is not None:
+            logger.info('ATELIER_EXECUTION_STAGE stage=late_artifact_ignored run_id=%s usage_id=%s', run.id, usage.id)
+            raise HTTPException(409, 'Execution was released; late artifact requires reconciliation.')
         if run.status in ('succeeded', 'failed', 'cancelled'):
             return
         if bound_exceeded:
