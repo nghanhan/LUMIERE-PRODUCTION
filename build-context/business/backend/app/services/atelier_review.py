@@ -77,7 +77,8 @@ def admin(actor):
 
 
 def no_active(db, user_id):
-    if db.scalar(select(Run.id).where(Run.user_id == user_id, Run.status.in_(ACTIVE)).limit(1)):
+    if db.scalar(select(Run.id).where(Run.user_id == user_id, Run.status.in_(ACTIVE),
+                                      Run.execution_released_at.is_(None)).limit(1)):
         raise HTTPException(409, 'Một thao tác đang xử lý hoặc chưa xác định kết quả. Hãy kiểm tra lịch sử.')
 
 

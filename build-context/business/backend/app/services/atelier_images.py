@@ -1,5 +1,6 @@
 """Business owns image reservation, lifecycle, artifacts and authorization."""
 import os
+import logging
 from urllib.parse import urlsplit
 import httpx
 from fastapi import HTTPException
@@ -10,6 +11,13 @@ from app.services import atelier_admission as admission, atelier_usage as ledger
 from app.services import atelier_image_storage as storage
 from shared.atelier_image import ImageError, MAX_BYTES, inspect_image, optimize
 
+logger = logging.getLogger('atelier.image.business')
+
+
+def _log(stage, run_id=None, *, error_code=None, duration_ms=None):
+    logger.info('ATELIER_IMAGE_STAGE stage=%s run_id=%s error_code=%s duration_ms=%s',
+                stage, str(run_id) if run_id else None, error_code, duration_ms)
+
 
 def request_image(inputs, signed):
     base = os.getenv('LUMIERE_AI_INTERNAL_URL', 'http://ai-api:8000')
@@ -19,6 +27,7 @@ def request_image(inputs, signed):
             parsed.path not in ('','/') or parsed.query or parsed.fragment or not token):
         raise ImageError('invalid_private_ai_configuration')
     try:
+        _log('ai_api_acceptance', signed.get('run_id'))
         with httpx.Client(verify=True, trust_env=False, follow_redirects=False, timeout=httpx.Timeout(80, connect=3)) as client:
             with client.stream('POST', base.rstrip('/')+'/internal/atelier/persistent-image',
                 json={'input':inputs, **signed}, headers={'Authorization':'Bearer '+token, 'Accept-Encoding':'identity'}) as response:
@@ -54,6 +63,7 @@ def create(user, design_id, parent_id, key, *, factory=None, regenerate=False, a
     except (ImageError, OSError, ImportError):
         raise HTTPException(503, 'Persistent private image storage is unavailable.') from None
     reservation = admission.reserve_image(factory, policy, user.id, design_id, parent_id, key, regenerate=regenerate, confirmation=confirmation)
+    _log('reservation_committed', reservation['run_id'])
     if reservation['existing']:
         with factory() as db:
             return persistence.run_state(db, user.id, reservation['run_id'])
@@ -61,6 +71,7 @@ def create(user, design_id, parent_id, key, *, factory=None, regenerate=False, a
     try:
         signed = ledger.bind_input(factory, reservation, reservation['input'])
         raw, latency = request_image(reservation['input'], signed)
+        _log('provider_result_observed', reservation['run_id'], duration_ms=latency)
         persistence.stage(factory, reservation, 'validation')
         original = inspect_image(raw, perceptual_hash=False)
         if original['width'] > policy.max_output_width or original['height'] > policy.max_output_height:
@@ -68,9 +79,12 @@ def create(user, design_id, parent_id, key, *, factory=None, regenerate=False, a
         raw, metadata = optimize(raw)
         persistence.stage(factory, reservation, 'storage')
         store.put(reservation['artifact_key'], raw, reservation['run_id'], metadata=metadata)
+        _log('artifact_stored', reservation['run_id'])
         finalizing = True
         ledger.finish_image(factory, reservation['usage_id'], {**metadata,'key':reservation['artifact_key']}, provider_latency_ms=latency)
+        _log('transaction_completed', reservation['run_id'])
     except Exception as error:
+        _log('failed', reservation.get('run_id'), error_code=getattr(error, 'code', type(error).__name__))
         if finalizing:
             # Commit may have succeeded while its acknowledgement was lost.
             # Keep immutable receipt/blob + reservation; no second finalize.

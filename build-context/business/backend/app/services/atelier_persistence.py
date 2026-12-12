@@ -32,7 +32,8 @@ def run_state(db, user_id, run_id):
     result = {'schema_version': VERSION, 'persistence':'postgresql', 'run':{
         'id':str(run.id), 'design_id':str(run.design_id), 'kind':run.kind, 'status':run.status,
         'stage':run.processing_stage, 'created_at':run.created_at, 'finished_at':run.finished_at,
-        'safe_error_code':run.safe_error_code}}
+        'safe_error_code':run.safe_error_code,
+        'execution_released_at':run.execution_released_at}}
     if run.kind == 'image':
         result['run'].update(parent_run_id=str(run.parent_run_id), version=run.version,
             image={'available':run.status=='succeeded',
@@ -74,7 +75,7 @@ def history(db, user_id, page=1, page_size=20):
 def stage(factory, reservation, value):
     with factory.begin() as db:
         now, user, design, run, usage = ledger.locked(db, reservation['usage_id'])
-        if run.status not in ('reserved','running'):
+        if run.execution_released_at is not None or run.status not in ('reserved','running'):
             raise HTTPException(409, 'Run is no longer active.')
         run.processing_stage, run.stage_updated_at = value, now
 

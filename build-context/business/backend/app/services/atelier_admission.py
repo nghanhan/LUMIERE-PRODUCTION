@@ -214,7 +214,8 @@ def check_capacity(db, policy, user_id, now, *, claiming=None):
     ):
         calls, tokens, active = totals(db, policy, now, *predicates, *exclude)
         active = db.scalar(select(func.count()).select_from(Usage).where(*predicates, *exclude,
-            Usage.reservation_settled_at.is_(None), Usage.run_id.in_(select(Run.id).where(Run.status.in_(('reserved','running','unknown'))))))
+            Usage.reservation_settled_at.is_(None), Usage.run_id.in_(select(Run.id).where(
+                Run.status.in_(('reserved','running','unknown')), Run.execution_released_at.is_(None)))))
         if calls + 1 > budget.calls or tokens + policy.reservation_tokens > budget.tokens or active >= concurrent:
             raise HTTPException(429, 'Atelier quota/capacity reached.')
     if claiming:
@@ -388,7 +389,8 @@ def check_image_capacity(db, policy, user_id, now, *, claiming=None):
             ((Usage.provider == policy.provider,), policy.provider_budget, policy.provider_concurrency),
             ((Usage.user_id == user_id,), policy.account_budget, policy.account_concurrency)):
         active = db.scalar(select(func.count()).select_from(Usage).where(*scope, *exclude, outstanding,
-            Usage.run_id.in_(select(Run.id).where(Run.status.in_(('reserved','running','unknown'))))))
+            Usage.run_id.in_(select(Run.id).where(
+                Run.status.in_(('reserved','running','unknown')), Run.execution_released_at.is_(None)))))
         predicates = (*scope, *exclude, Usage.provider == policy.provider, charged_in_window(policy, now))
         if db.scalar(select(Usage.id).where(*predicates, or_(
                 ~Usage.reservation_units.has_key('neurons'), ~Usage.reservation_units.has_key('calls'),
