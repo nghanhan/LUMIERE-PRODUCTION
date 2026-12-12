@@ -208,7 +208,7 @@
       if (type === "order") {
         location.assign(`./pages/order-detail.html?id=${id}`);
       } else if (type === "design") {
-        location.assign(`./pages/design-atelier.html?design_id=${id}`);
+        location.assign(`/pages/account.html#designs/${id}`);
       } else {
         await load();
       }
